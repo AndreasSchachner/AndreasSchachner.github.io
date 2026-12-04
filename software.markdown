@@ -70,6 +70,16 @@ CPU, GPU, or TPU.
   `stringforge.VacuaWriter` / `LCSDatabase.push_vacua_to_hub`; readable
   as plain parquet for analysis or ML training.
 
+- [**deSitter-2026**](https://huggingface.co/datasets/kklt-cornell/deSitter-2026)
+  &mdash; data release for
+  [arXiv:2612.06295](https://arxiv.org/abs/2612.06295) (*A Landscape from a
+  Polytope: One Million Candidate de Sitter Vacua*), hosted by the
+  [kklt-cornell](https://huggingface.co/kklt-cornell) organisation. For each
+  candidate de Sitter vacuum: fluxes, point in moduli space, vacuum energy
+  and couplings, control analysis, and records of the checks made on it;
+  CC&nbsp;BY&nbsp;4.0. The repository is a placeholder for now &mdash; the
+  data will be uploaded once the release is finalised.
+
 ### Status
 
 All five packages are `pip install`-able, GPL-3.0, Python&nbsp;&ge;&nbsp;3.12,

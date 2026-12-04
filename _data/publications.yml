@@ -15,6 +15,23 @@
 #   thesis             — PhD/MSc thesis
 #   early-qft          — pre-string-theory / early QFT work
 
+- arxiv: "2612.06295"
+  title: "A Landscape from a Polytope: One Million Candidate de Sitter Vacua"
+  authors:
+    - F. Compagnin
+    - N. MacFadden
+    - L. McAllister
+    - J. Moritz
+    - R. Nally
+    - A. Schachner
+  year: 2026
+  published: null
+  doi: ""
+  type: article
+  cluster: de-sitter
+  also: [flux-moduli]
+  citations_inspire: 0
+  earliest_date: "2026-12-03"
 - arxiv: "2611.19950"
   title: Towards a foundation model for Type IIB flux vacua
   authors:

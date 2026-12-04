@@ -103,6 +103,18 @@ uplift sector &mdash; within a single controlled construction. A short
 companion overview is available as
 [arXiv:2505.00149](https://arxiv.org/abs/2505.00149).
 
+In [arXiv:2612.06295](https://arxiv.org/abs/2612.06295) (*A Landscape from a
+Polytope*) we constructed 1,159,086 candidate de Sitter vacua, again at
+leading order in the &alpha;&prime; and g<sub>s</sub> expansions. Many
+compactifications with odd flux quanta are inconsistent because of a mod&nbsp;2
+anomaly; we cancel it with compensator bundles on seven-branes. Combined with
+a more general ansatz for perturbatively flat vacua, this yields landscapes of
+nearly degenerate flux vacua, each uplifted by an anti-D3-brane in a
+Klebanov&ndash;Strassler throat, with 't&nbsp;Hooft coupling up to
+g<sub>s</sub>M&nbsp;&asymp;&nbsp;3.45. The accompanying data release is
+announced as
+[deSitter-2026](https://huggingface.co/datasets/kklt-cornell/deSitter-2026).
+
 ### Uplifts, warping, and pedagogy
 
 In [arXiv:2512.17995](https://arxiv.org/abs/2512.17995) I examined the role
