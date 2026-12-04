@@ -111,8 +111,8 @@ anomaly; we cancel it with compensator bundles on seven-branes. Combined with
 a more general ansatz for perturbatively flat vacua, this yields landscapes of
 nearly degenerate flux vacua, each uplifted by an anti-D3-brane in a
 Klebanov&ndash;Strassler throat, with 't&nbsp;Hooft coupling up to
-g<sub>s</sub>M&nbsp;&asymp;&nbsp;3.45. The accompanying data release is
-announced as
+g<sub>s</sub>M&nbsp;&asymp;&nbsp;3.45. All vacua, with their fluxes,
+moduli and control analysis, are released as the dataset
 [deSitter-2026](https://huggingface.co/datasets/kklt-cornell/deSitter-2026).
 
 ### Uplifts, warping, and pedagogy

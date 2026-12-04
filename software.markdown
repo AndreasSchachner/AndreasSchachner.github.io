@@ -75,10 +75,11 @@ CPU, GPU, or TPU.
   [arXiv:2612.06295](https://arxiv.org/abs/2612.06295) (*A Landscape from a
   Polytope: One Million Candidate de Sitter Vacua*), hosted by the
   [kklt-cornell](https://huggingface.co/kklt-cornell) organisation. For each
-  candidate de Sitter vacuum: fluxes, point in moduli space, vacuum energy
-  and couplings, control analysis, and records of the checks made on it;
-  CC&nbsp;BY&nbsp;4.0. The repository is a placeholder for now &mdash; the
-  data will be uploaded once the release is finalised.
+  candidate de Sitter vacuum it contains the fluxes, the point in moduli
+  space, the vacuum energy and couplings, the control analysis, and the
+  records of the checks made on it, together with the model files, a
+  manifest and a validation record; readable as plain parquet. Licensed
+  CC&nbsp;BY&nbsp;4.0.
 
 ### Status
 
