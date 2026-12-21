@@ -63,6 +63,18 @@ numerical observations of the Type&nbsp;IIB flux landscape in
 K&auml;hler moduli stabilisation can give rise to coexisting flux string
 vacua within a single compactification &mdash; a feature invisible to
 analytic approximations.
+In [arXiv:2612.31213](https://arxiv.org/abs/2612.31213) (*Conifold
+Cartography and Monodromy Staircases in the Flux Landscape*) I developed
+scalable methods for flux compactifications in which some complex structure
+moduli are stabilised close to conifold loci. Using JAXVacua, this yields
+251,678 F-flat solutions with non-zero flux through the vanishing cycle
+across 1,536 coni-LCS limits with h<sup>1,2</sup>&nbsp;=&nbsp;2&ndash;5.
+Tracing vacua across branches of the multi-valued potential with
+monodromies gives 89 monodromy-connected sequences comprising 1,451 minima,
+including chains that extend across flop walls into adjacent chambers of the
+extended K&auml;hler cone of the mirror. The conifold solutions are released
+as the dataset
+[vacua_vault](https://huggingface.co/datasets/stringjax/vacua_vault).
 
 ### Ongoing directions
 
@@ -171,6 +183,22 @@ this order. In [arXiv:2507.07934](https://arxiv.org/abs/2507.07934) the
 analysis was extended to five-point axio-dilaton couplings, uncovering
 additional structure in the effective action consistent with what
 superspace methods anticipate.
+
+### D-brane actions at order (&alpha;&prime;)<sup>2</sup>
+
+In [arXiv:2612.27028](https://arxiv.org/abs/2612.27028) we derived the
+bosonic effective action at order (&alpha;&prime;)<sup>2</sup> for bulk
+Type&nbsp;IIB states scattering off a D3-brane from a one-loop computation in
+M-theory, describing the D3-brane as an M5-brane wrapped on a two-torus. A
+universal Schwinger proper-time representation of the amplitudes determines
+the modular coefficient functions, including their perturbative and
+D-instanton contributions. The companion paper
+[arXiv:2612.31208](https://arxiv.org/abs/2612.31208) completes the
+corrections to the Dirac&ndash;Born&ndash;Infeld and Wess&ndash;Zumino actions
+of a single D3-brane at disk level, up to and including four fields, by
+combining the M-theory results with T- and S-duality, supersymmetry Ward
+identities and new disk amplitudes; the couplings are available on
+[GitHub](https://github.com/Federico-Compagnin/d3-brane-alpha2-couplings).
 
 ### Ongoing directions
 

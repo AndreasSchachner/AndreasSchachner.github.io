@@ -50,9 +50,17 @@ CPU, GPU, or TPU.
 
 ### Datasets (HuggingFace)
 
+Hosted on Hugging Face under the [stringjax](https://huggingface.co/stringjax),
+[kklt-cornell](https://huggingface.co/kklt-cornell) and
+[aschachner](https://huggingface.co/aschachner) accounts.
+
 - [**cy-database**](https://huggingface.co/datasets/aschachner/cy-database)
   &mdash; lazy parquet shards of precomputed Calabi&ndash;Yau threefold
   data, organised as sub-datasets:
+  - `toric/` &mdash; all Calabi&ndash;Yau phases from triangulations of the
+    Kreuzer&ndash;Skarke polytopes: 3,250,469,154 FRST phases over 3,764,169
+    polytopes ($h^{1,1} = 1, \dots, 12$), plus 3,497,945 VEX (Wall) classes
+    over 63,199 polytopes ($h^{1,1} = 2, \dots, 7$).
   - `tdf/` &mdash; all FRST phases of all double-favourable, trilayer
     polytopes in KS up to $h^{1,1} = 11$, plus GV data and $h^{1,2} = 2$
     conifolds.
@@ -63,19 +71,20 @@ CPU, GPU, or TPU.
   Catalogues are ~10&nbsp;MB; individual model shards pull on demand via
   `stringforge` or plain `pandas` + `huggingface_hub`.
 
-- [**vacua_vault**](https://huggingface.co/datasets/aschachner/vacua_vault)
-  &mdash; community vault of designated flux-vacuum records with
-  provenance. Currently scaffolding only; will be populated as members of
-  the group submit vetted vacua. Pushed and fetched via
-  `stringforge.VacuaWriter` / `LCSDatabase.push_vacua_to_hub`; readable
-  as plain parquet for analysis or ML training.
+- [**vacua_vault**](https://huggingface.co/datasets/stringjax/vacua_vault)
+  &mdash; flux vacua near conifold loci: 251,678 solutions of the Type&nbsp;IIB
+  flux F-term equations across 1,536 conifold limits, the data of
+  [arXiv:2612.31213](https://arxiv.org/abs/2612.31213). For each solution:
+  geometry identifiers, quantised three-form fluxes, stabilised complex
+  structure moduli and axio-dilaton, flux superpotential and numerical
+  residuals. Parquet with a schema and checksums; CC&nbsp;BY&nbsp;4.0.
 
 - [**deSitter-2026**](https://huggingface.co/datasets/kklt-cornell/deSitter-2026)
   &mdash; data release for
   [arXiv:2612.06295](https://arxiv.org/abs/2612.06295) (*A Landscape from a
   Polytope: One Million Candidate de Sitter Vacua*), hosted by the
-  [kklt-cornell](https://huggingface.co/kklt-cornell) organisation. For each
-  candidate de Sitter vacuum it contains the fluxes, the point in moduli
+  [kklt-cornell](https://huggingface.co/kklt-cornell) organisation:
+  1,159,086 candidate de Sitter vacua. For each one it contains the fluxes, the point in moduli
   space, the vacuum energy and couplings, the control analysis, and the
   records of the checks made on it, together with the model files, a
   manifest and a validation record; readable as plain parquet. Licensed

@@ -15,6 +15,46 @@
 #   thesis             — PhD/MSc thesis
 #   early-qft          — pre-string-theory / early QFT work
 
+- arxiv: "2612.31213"
+  title: "Conifold Cartography and Monodromy Staircases in the Flux Landscape"
+  authors:
+    - A. Schachner
+  year: 2026
+  published: null
+  doi: ""
+  type: article
+  cluster: flux-moduli
+  also: [ml-computational]
+  citations_inspire: 0
+  earliest_date: "2026-12-18"
+- arxiv: "2612.31208"
+  title: Complete D3-brane actions at order (α′)²
+  authors:
+    - F. Compagnin
+    - A. Schachner
+  year: 2026
+  published: null
+  doi: ""
+  type: article
+  cluster: higher-derivative
+  also: []
+  citations_inspire: 0
+  earliest_date: "2026-12-18"
+- arxiv: "2612.27028"
+  title: D-brane actions at order (α′)² from M-theory
+  authors:
+    - F. Compagnin
+    - M. Kim
+    - A. Schachner
+    - S. Schreyer
+  year: 2026
+  published: null
+  doi: ""
+  type: article
+  cluster: higher-derivative
+  also: []
+  citations_inspire: 0
+  earliest_date: "2026-12-16"
 - arxiv: "2612.06295"
   title: "A Landscape from a Polytope: One Million Candidate de Sitter Vacua"
   authors:
