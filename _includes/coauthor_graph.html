@@ -144,6 +144,14 @@ focal author. Click the background (or the close button) to clear.
   // pinned in the centre; otherwise they squeeze the graph into a star.
   const cx = width / 2, cy = height / 2, R = Math.min(width, height) * 0.33;
   nodes.forEach(n => { if (n.is_focal) { n.fx = cx; n.fy = cy; } });
+  // Start the nodes in d3's own initial spiral, but centred in the frame
+  // (by default it sits at the SVG origin, the top-left corner), so the
+  // network unfolds outwards from the middle on every page load.
+  nodes.forEach((n, i) => {
+    const rr = 10 * Math.sqrt(0.5 + i), a = i * Math.PI * (3 - Math.sqrt(5));
+    n.x = cx + rr * Math.cos(a);
+    n.y = cy + rr * Math.sin(a);
+  });
   const simulation = d3.forceSimulation(nodes)
     .force("link", d3.forceLink(links)
       .id(d => d.id)
@@ -201,7 +209,6 @@ focal author. Click the background (or the close button) to clear.
     .data(nodes)
     .join("text")
       .attr("text-anchor", "middle")
-      .attr("dy", d => d.is_focal ? "-1.2em" : "-0.8em")
       .attr("class", d => {
         const base = "coauthor-graph__label";
         if (d.is_focal) {
@@ -217,6 +224,60 @@ focal author. Click the background (or the close button) to clear.
   // Map node id → label DOM element, so hover handlers can flip visibility.
   const labelByNodeId = new Map();
   label.each(function (d) { labelByNodeId.set(d.id, this); });
+
+  // Label placement. Nodes stay where the layout puts them; each permanent
+  // name takes the slot around its circle (above, below, right, left) that
+  // overlaps the fewest already placed names, circles and frame edges, in
+  // order of importance (focal first, then by joint papers). A name keeps
+  // its slot while that stays free, so labels do not flicker. Hover-only
+  // names stay above their circle.
+  const LABEL_SLOTS = ["above", "below", "right", "left"];
+  const drawnRadius = d => d.is_focal ? radius(maxPapers) + 3 : radius(d.papers);
+  const permanent = nodes
+    .filter(d => d.is_focal || d.papers >= PERSISTENT_LABEL_THRESHOLD)
+    .sort((a, b) => (b.is_focal - a.is_focal) || (b.papers - a.papers));
+  const labelSize = new Map();
+  label.each(function (d) {
+    const h = d.is_focal ? 11 : 10;
+    const measured = typeof this.getComputedTextLength === "function" ? this.getComputedTextLength() : 0;
+    labelSize.set(d.id, { w: measured || (d.is_focal ? 6.4 : 5.8) * d.id.length, h: h });
+  });
+  function labelBox(d, slot) {
+    const r = drawnRadius(d), s = labelSize.get(d.id);
+    if (slot === "above") { const b = d.y - r - 3; return { x0: d.x - s.w / 2, x1: d.x + s.w / 2, y0: b - s.h, y1: b + 2 }; }
+    if (slot === "below") { const t = d.y + r + 2; return { x0: d.x - s.w / 2, x1: d.x + s.w / 2, y0: t, y1: t + s.h + 2 }; }
+    if (slot === "right") { const x = d.x + r + 4; return { x0: x, x1: x + s.w, y0: d.y - s.h / 2 - 1, y1: d.y + s.h / 2 + 1 }; }
+    const x = d.x - r - 4;
+    return { x0: x - s.w, x1: x, y0: d.y - s.h / 2 - 1, y1: d.y + s.h / 2 + 1 };
+  }
+  function placeLabels() {
+    const placed = [];
+    const overlaps = (A, B) => A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1;
+    const coversCircle = (A, n) => {
+      const qx = Math.max(A.x0, Math.min(n.x, A.x1)), qy = Math.max(A.y0, Math.min(n.y, A.y1));
+      return Math.hypot(n.x - qx, n.y - qy) < drawnRadius(n) + 1;
+    };
+    for (const d of permanent) {
+      const cost = slot => {
+        const A = labelBox(d, slot);
+        let c = 0;
+        for (const P of placed) if (overlaps(A, P)) c += 3;
+        for (const n of nodes) if (n !== d && coversCircle(A, n)) c += 2;
+        if (A.x0 < 0 || A.x1 > width || A.y0 < 0 || A.y1 > height) c += 4;
+        return c;
+      };
+      let best = d._slot && cost(d._slot) === 0 ? d._slot : null;
+      if (!best) {
+        let bestCost = Infinity;
+        for (const slot of LABEL_SLOTS) {
+          const c = cost(slot);
+          if (c < bestCost) { bestCost = c; best = slot; }
+        }
+      }
+      d._slot = best;
+      placed.push(labelBox(d, best));
+    }
+  }
 
   function showLabel(d) {
     const el = labelByNodeId.get(d.id);
@@ -247,9 +308,20 @@ focal author. Click the background (or the close button) to clear.
     node
       .attr("cx", d => d.x)
       .attr("cy", d => d.y);
-    label
-      .attr("x", d => d.x)
-      .attr("y", d => d.y);
+    placeLabels();
+    label.each(function (d) {
+      const slot = d._slot || "above", r = drawnRadius(d), h = labelSize.get(d.id).h;
+      const el = d3.select(this);
+      if (slot === "right" || slot === "left") {
+        el.attr("text-anchor", slot === "right" ? "start" : "end")
+          .attr("x", slot === "right" ? d.x + r + 4 : d.x - r - 4)
+          .attr("y", d.y + h / 2 - 1);
+      } else {
+        el.attr("text-anchor", "middle")
+          .attr("x", d.x)
+          .attr("y", slot === "above" ? d.y - r - 3 : d.y + r + 2 + h);
+      }
+    });
   });
 
   // Click on empty svg background clears selection.
