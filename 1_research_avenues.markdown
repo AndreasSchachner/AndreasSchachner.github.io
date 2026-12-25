@@ -183,6 +183,15 @@ this order. In [arXiv:2507.07934](https://arxiv.org/abs/2507.07934) the
 analysis was extended to five-point axio-dilaton couplings, uncovering
 additional structure in the effective action consistent with what
 superspace methods anticipate.
+Going beyond eight derivatives, in
+[arXiv:2612.39447](https://arxiv.org/abs/2612.39447) we gave a spacetime
+derivation of the one-loop coupling between the dilaton and the
+ten-dimensional Euler density in Type&nbsp;IIA, recently established by
+Ashoke Sen with worldsheet methods, from a one-loop computation in
+eleven-dimensional supergravity on a circle. Its logarithmic dependence on
+the string coupling originates from a threshold of the Kaluza&ndash;Klein
+tower, and evaluating the one-loop action on Calabi&ndash;Yau fivefolds
+reproduces the precise numerical coefficient.
 
 ### D-brane actions at order (&alpha;&prime;)<sup>2</sup>
 

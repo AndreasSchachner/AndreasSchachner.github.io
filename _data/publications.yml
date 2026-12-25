@@ -15,6 +15,21 @@
 #   thesis             — PhD/MSc thesis
 #   early-qft          — pre-string-theory / early QFT work
 
+- arxiv: "2612.39447"
+  title: (α′)⁴ couplings from one loop in eleven dimensions
+  authors:
+    - J. T. Liu
+    - R. Minasian
+    - R. Savelli
+    - A. Schachner
+  year: 2026
+  published: null
+  doi: ""
+  type: article
+  cluster: higher-derivative
+  also: []
+  citations_inspire: 0
+  earliest_date: "2026-12-23"
 - arxiv: "2612.31213"
   title: "Conifold Cartography and Monodromy Staircases in the Flux Landscape"
   authors:
