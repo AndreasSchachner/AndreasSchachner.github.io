@@ -17,8 +17,9 @@ focal author. Click the background (or the close button) to clear.
     <h3>Co-author network</h3>
     <p class="coauthor-graph__caption">
       Each circle is a co-author; edges connect authors who have written a
-      paper together. Circle size is proportional to the number of joint
-      papers with me. Click any node to filter my publications by that
+      paper together, and co-authors who have collaborated sit close to each
+      other. Circle size is proportional to the number of joint papers with
+      me. Click any node to filter my publications by that
       co-author and see our joint papers; drag to rearrange the layout.
     </p>
   </div>
@@ -104,10 +105,30 @@ focal author. Click the background (or the close button) to clear.
 
   const svg = d3.select(svgEl);
 
-  const nodes = data.nodes.map(n => Object.assign({}, n));
-  const links = data.links.map(l => Object.assign({}, l));
+  // Co-authors who share only large-collaboration papers (more than
+  // MAX_COLLAB_AUTHORS authors, e.g. white papers) have no links; leave them
+  // out of the drawing and count them in the caption instead.
+  const nodes = data.nodes
+    .filter(n => n.is_focal || n.papers_in_edges > 0)
+    .map(n => Object.assign({}, n));
+  const shown = new Set(nodes.map(n => n.id));
+  const links = data.links
+    .filter(l => shown.has(l.source) && shown.has(l.target))
+    .map(l => Object.assign({}, l));
+  const hiddenCount = data.nodes.length - nodes.length;
+  if (hiddenCount > 0) {
+    container.querySelector(".coauthor-graph__caption").append(
+      " Not shown: " + hiddenCount + " co-authors who share only papers with more than " +
+      data.max_collab_authors + " authors with me (such as white papers).");
+  }
 
   const focal = data.focal_author;
+  const isFocalLink = l => {
+    const s = typeof l.source === "object" ? l.source.id : l.source;
+    const t = typeof l.target === "object" ? l.target.id : l.target;
+    return s === focal || t === focal;
+  };
+  const FOCAL_LINK_OPACITY = 0.12;
 
   const maxPapers = d3.max(nodes, d => d.papers) || 1;
   const maxWeight = d3.max(links, d => d.weight) || 1;
@@ -116,13 +137,21 @@ focal author. Click the background (or the close button) to clear.
   const edgeWidth = d3.scaleLinear().domain([1, maxWeight]).range([0.6, 3]);
   const edgeOpacity = d3.scaleLinear().domain([1, maxWeight]).range([0.25, 0.7]);
 
+  // Proximity layout: co-authors who share a paper (with or without the
+  // focal author) are joined by short, strong links, shorter the more papers
+  // they share; everyone else repels. Every co-author is linked to the focal
+  // author, so those links are weak (and drawn faint) and the focal node is
+  // pinned in the centre; otherwise they squeeze the graph into a star.
+  const cx = width / 2, cy = height / 2, R = Math.min(width, height) * 0.33;
+  nodes.forEach(n => { if (n.is_focal) { n.fx = cx; n.fy = cy; } });
   const simulation = d3.forceSimulation(nodes)
     .force("link", d3.forceLink(links)
       .id(d => d.id)
-      .distance(d => 90 - 6 * Math.min(d.weight, 10))
-      .strength(d => Math.min(0.08 + 0.06 * d.weight, 0.7)))
-    .force("charge", d3.forceManyBody().strength(-120))
-    .force("center", d3.forceCenter(width / 2, height / 2))
+      .distance(d => isFocalLink(d) ? R : Math.max(22, 44 - 5 * Math.min(d.weight, 4)))
+      .strength(d => isFocalLink(d) ? 0.05 : Math.min(0.35 + 0.15 * d.weight, 0.9)))
+    .force("charge", d3.forceManyBody().strength(-90))
+    .force("x", d3.forceX(cx).strength(0.03))
+    .force("y", d3.forceY(cy).strength(0.03))
     .force("collide", d3.forceCollide().radius(d => radius(d.papers) + 2));
 
   const link = svg.append("g")
@@ -131,8 +160,8 @@ focal author. Click the background (or the close button) to clear.
     .selectAll("line")
     .data(links)
     .join("line")
-      .attr("stroke-width", d => edgeWidth(d.weight))
-      .attr("stroke-opacity", d => edgeOpacity(d.weight));
+      .attr("stroke-width", d => isFocalLink(d) ? 0.6 : edgeWidth(d.weight))
+      .attr("stroke-opacity", d => isFocalLink(d) ? FOCAL_LINK_OPACITY : edgeOpacity(d.weight));
 
   // Threshold for always-visible labels (papers with focal author).
   const PERSISTENT_LABEL_THRESHOLD = 3;
@@ -205,6 +234,11 @@ focal author. Click the background (or the close button) to clear.
   }
 
   simulation.on("tick", () => {
+    nodes.forEach(d => {
+      const pad = radius(d.papers) + 2;
+      d.x = Math.max(pad, Math.min(width - pad, d.x));
+      d.y = Math.max(pad, Math.min(height - pad, d.y));
+    });
     link
       .attr("x1", d => d.source.x)
       .attr("y1", d => d.source.y)
@@ -252,7 +286,7 @@ focal author. Click the background (or the close button) to clear.
 
   function clearHighlight() {
     node.attr("fill-opacity", d => d.is_focal ? 1 : 0.8);
-    link.attr("stroke-opacity", d => edgeOpacity(d.weight));
+    link.attr("stroke-opacity", d => isFocalLink(d) ? FOCAL_LINK_OPACITY : edgeOpacity(d.weight));
   }
 
   function showPanel(d) {
@@ -308,8 +342,8 @@ focal author. Click the background (or the close button) to clear.
       })
       .on("end", (event, d) => {
         if (!event.active) sim.alphaTarget(0);
-        d.fx = null;
-        d.fy = null;
+        d.fx = d.is_focal ? cx : null;
+        d.fy = d.is_focal ? cy : null;
       });
   }
 })();
