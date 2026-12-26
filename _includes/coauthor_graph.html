@@ -14,13 +14,13 @@ focal author. Click the background (or the close button) to clear.
 
 <div class="coauthor-graph" id="coauthor-graph">
   <div class="coauthor-graph__header">
-    <h3>Co-author network</h3>
+    <h3 id="coauthor-graph-title">Co-author network</h3>
     <p class="coauthor-graph__caption">
       Each circle is a co-author; edges connect authors who have written a
       paper together, and co-authors who have collaborated sit close to each
       other. Circle size is proportional to the number of joint papers with
-      me. Click any node to filter my publications by that
-      co-author and see our joint papers; drag to rearrange the layout.
+      me. Click any node to see our joint papers and show only those in the
+      list below; drag to rearrange the layout.
     </p>
   </div>
   <svg class="coauthor-graph__svg" aria-labelledby="coauthor-graph-title"
@@ -38,7 +38,9 @@ focal author. Click the background (or the close button) to clear.
   </noscript>
 </div>
 
-<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js"
+        integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ"
+        crossorigin="anonymous"></script>
 <script>
 (function () {
   // Build the graph from the publication list at every site build, so new
@@ -190,6 +192,7 @@ focal author. Click the background (or the close button) to clear.
         event.stopPropagation();
         showPanel(d);
         highlight(d);
+        filterPublications(d.is_focal ? null : d.id);
       })
       .on("mouseenter", (event, d) => showLabel(d))
       .on("mouseleave", (event, d) => hideLabel(d));
@@ -294,7 +297,7 @@ focal author. Click the background (or the close button) to clear.
     el.classList.remove("coauthor-graph__label--visible");
   }
 
-  simulation.on("tick", () => {
+  function ticked() {
     nodes.forEach(d => {
       const pad = radius(d.papers) + 2;
       d.x = Math.max(pad, Math.min(width - pad, d.x));
@@ -322,17 +325,74 @@ focal author. Click the background (or the close button) to clear.
           .attr("y", slot === "above" ? d.y - r - 3 : d.y + r + 2 + h);
       }
     });
-  });
+  }
+  simulation.on("tick", ticked);
+
+  // Visitors who ask their system for reduced motion get the settled
+  // layout at once instead of the unfolding animation.
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    simulation.stop();
+    for (let i = 0; i < 300; i++) { simulation.tick(); ticked(); }
+  }
+
+  // Publication filter: clicking a co-author shows only the joint papers in
+  // the publication list on the same page (elements .pub with data-authors,
+  // grouped under .pub-year headings); clicking the focal node, the
+  // background or the close button shows all again.
+  // The list comes after this script on the page, so it is looked up on
+  // first use (a click), not while the script runs.
+  let pubState = null;
+  function pubList() {
+    if (!pubState) {
+      const items = [...document.querySelectorAll(".pub[data-authors]")];
+      const heads = [...document.querySelectorAll(".pub-year[data-year]")];
+      const note = document.createElement("p");
+      note.className = "pub-filter";
+      note.hidden = true;
+      if (heads.length) heads[0].parentNode.insertBefore(note, heads[0]);
+      pubState = { items, heads, note };
+    }
+    return pubState;
+  }
+  function filterPublications(author) {
+    const { items: pubItems, heads: yearHeads, note: filterNote } = pubList();
+    let shownCount = 0;
+    pubItems.forEach(el => {
+      const match = !author || el.dataset.authors.split("|").map(a => a.trim()).includes(author);
+      el.hidden = !match;
+      if (match) shownCount++;
+    });
+    yearHeads.forEach(h => {
+      h.hidden = !pubItems.some(el => !el.hidden && el.dataset.year === h.dataset.year);
+    });
+    filterNote.textContent = "";
+    if (!author || !pubItems.length) { filterNote.hidden = true; return; }
+    filterNote.append("Showing the " + shownCount + " joint paper" + (shownCount === 1 ? "" : "s") +
+      " with " + author + ". ");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "pub-filter__reset";
+    reset.textContent = "Show all publications";
+    reset.addEventListener("click", () => {
+      filterPublications(null);
+      clearHighlight();
+      panel.setAttribute("hidden", "");
+    });
+    filterNote.appendChild(reset);
+    filterNote.hidden = false;
+  }
 
   // Click on empty svg background clears selection.
   svg.on("click", () => {
     clearHighlight();
     panel.setAttribute("hidden", "");
+    filterPublications(null);
   });
 
   panelClose.addEventListener("click", () => {
     clearHighlight();
     panel.setAttribute("hidden", "");
+    filterPublications(null);
   });
 
   function highlight(selected) {
@@ -373,7 +433,7 @@ focal author. Click the background (or the close button) to clear.
     const n = joint.length;
     panelSummary.textContent =
       n + " joint paper" + (n === 1 ? "" : "s") +
-      " with " + focal + ".";
+      " with " + focal + (pubList().items.length ? "; the list below now shows only these." : ".");
     joint.forEach(p => {
       const li = document.createElement("li");
       const title = document.createElement("span");
@@ -502,4 +562,21 @@ focal author. Click the background (or the close button) to clear.
   padding: 0.1rem 0.4rem;
 }
 .coauthor-graph__panel-close:hover { color: #0969da; }
+.pub-filter {
+  margin: 0.5rem 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #0969da;
+  background: #f6f8fa;
+  font-size: 0.92rem;
+}
+.pub-filter__reset {
+  font: inherit;
+  color: #0969da;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.pub[hidden], .pub-year[hidden], .pub-filter[hidden] { display: none; }
 </style>
