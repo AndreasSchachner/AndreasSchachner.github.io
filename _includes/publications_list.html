@@ -14,11 +14,15 @@ Rerun that script after adding a paper; until then the new paper shows no
 BibTeX entry.
 
 Links made with "Copy link" open the page with the filters set:
-?topic=<cluster key>&coauthor=<name>&q=<search text>.
+?topic=<cluster key>&coauthor=<name>[&coauthor=<name>...][&match=all]&q=<text>.
+With several co-authors the list shows papers with any of them, or with
+all of them when match=all.
 
-The co-author network pop-up is coauthor_graph.html in dialog mode,
-included after this file; the two talk through the coauthor-graph:open
-and coauthor-graph:select events.
+The co-author network is coauthor_graph.html in embed mode, included after
+this file. The "Co-author network" button moves it into a light grey panel
+at the bottom of the filter area and shows it; clicking co-authors in it
+adds them to or removes them from the selection. The two talk through
+coauthor-graph:* events, listed at the top of coauthor_graph.html.
 {%- endcomment -%}
 {%- assign pubs_focal = "A. Schachner" -%}
 {%- assign pubs_papers = site.data.publications | sort: "earliest_date" | reverse -%}
@@ -61,6 +65,7 @@ and coauthor-graph:select events.
   const esc = s => String(s).replace(/[&<>"']/g, ch =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
   const reduceMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const FOCAL = root.dataset.focal;
@@ -148,14 +153,18 @@ and coauthor-graph:select events.
     `<button type="button" class="pubs-pill" data-topic="" aria-pressed="true">All topics</button>` +
     TOPICS.map(t => `<button type="button" class="pubs-pill" data-topic="${t.k}" aria-pressed="false" title="${esc(t.full)}">${esc(t.name)} <span class="pubs-n"></span></button>`).join("") +
     `</div><div class="pubs-row">` +
-    `<select class="pubs-ctl" data-f="co" aria-label="Filter by co-author"><option value="">All co-authors</option>` +
+    `<select class="pubs-ctl" data-f="co" aria-label="Filter by co-author"><option value="">Filter by co-author</option>` +
     `<optgroup label="Two or more joint papers">${frequent.map(opt).join("")}</optgroup>` +
     `<optgroup label="One joint paper">${single.map(opt).join("")}</optgroup></select>` +
     `<input class="pubs-ctl pubs-search" type="search" data-f="q" placeholder="Search titles and authors" aria-label="Search titles and authors" autocomplete="off">` +
     `<span class="pubs-status" aria-live="polite"></span>` +
     `<button type="button" class="pubs-reset" hidden>Reset filters</button>` +
-    `<button type="button" class="pubs-btn pubs-net" aria-haspopup="dialog">${ICON.net}<span>Co-author network</span></button>` +
-    `</div>`;
+    `<button type="button" class="pubs-btn pubs-net" aria-expanded="false" aria-controls="coauthor-graph">${ICON.net}<span>Co-author network</span></button>` +
+    `</div>` +
+    `<div class="pubs-sel" hidden><span class="pubs-sel-l">Co-authors:</span><span class="pubs-chips"></span>` +
+    `<span class="pubs-match" hidden>papers with <span class="pubs-seg" role="group" aria-label="Papers with any or all of the selected co-authors">` +
+    `<button type="button" data-match="any" aria-pressed="true">any</button><button type="button" data-match="all" aria-pressed="false">all</button></span> of them</span>` +
+    `<button type="button" class="pubs-reset pubs-clear-co">Clear</button></div>`;
   nav.innerHTML =
     `<p class="pubs-navh">Papers per year</p>${yearRows}` +
     `<div class="pubs-tools"><p class="pubs-navh">Export and share</p>` +
@@ -165,14 +174,7 @@ and coauthor-graph:select events.
     `<div class="pubs-phone-tools">${copyBibButton("Copy BibTeX (<span data-shown-n></span>)")}${downloadLink()}${linkButton("Copy link")}</div>`;
   [bar, nav, phone].forEach(el => { el.hidden = false; });
   root.classList.add("pubs--ready");
-
-  // The network pop-up is included after this list; hide its button if
-  // the page has none.
-  const checkNetwork = () => {
-    if (!document.getElementById("coauthor-graph")) $$(".pubs-net", root).forEach(b => { b.hidden = true; });
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkNetwork);
-  else checkNetwork();
+  const coSelect = $('[data-f="co"]', root);
 
   // "Cite" after each INSPIRE link opens the paper's BibTeX entry in place.
   PUBS.forEach(p => {
@@ -189,12 +191,16 @@ and coauthor-graph:select events.
   });
 
   // ---- Filter state -------------------------------------------------------------
-  const st = { topic: "", co: "", q: "", qRaw: "" };
+  // cos: selected co-authors, in the order chosen; match: papers with "any"
+  // or "all" of them.
+  const st = { topic: "", cos: [], match: "any", q: "", qRaw: "" };
+  const coMatch = p => !st.cos.length ||
+    (st.match === "all" ? st.cos.every(a => p.authors.includes(a)) : st.cos.some(a => p.authors.includes(a)));
   const matches = (p, skip) =>
     (skip === "topic" || !st.topic || p.topics.has(st.topic)) &&
-    (!st.co || p.authors.includes(st.co)) &&
+    coMatch(p) &&
     (!st.q || st.q.split(/\s+/).every(w => p.hay.includes(w)));
-  const active = () => Boolean(st.topic || st.co || st.q);
+  const active = () => Boolean(st.topic || st.cos.length || st.q);
   const shown = () => PUBS.filter(p => matches(p));
 
   function update() {
@@ -202,16 +208,29 @@ and coauthor-graph:select events.
     PUBS.forEach(p => { const m = matches(p); p.el.hidden = !m; if (m) n++; });
     heads.forEach(h => { h.hidden = !PUBS.some(p => String(p.year) === h.dataset.year && !p.el.hidden); });
     emptyNote.hidden = n > 0;
+    emptyNote.textContent = st.match === "all" && st.cos.length > 1 && !st.topic && !st.q
+      ? "No paper has all of the selected co-authors." : "No papers match these filters.";
 
     $(".pubs-status", root).textContent = active() ? `Showing ${n} of ${N} papers` : `${N} papers`;
-    $(".pubs-reset", root).hidden = !active();
-    $$("[data-f]", root).forEach(el => { const f = el.dataset.f; if (f !== "q" && el.value !== st[f]) el.value = st[f]; });
+    $$(".pubs-reset", bar).forEach(b => { if (!b.classList.contains("pubs-clear-co")) b.hidden = !active(); });
     $$("[data-shown-n]", root).forEach(e => { e.textContent = n; });
     $$(".pubs-pill", root).forEach(b => {
       b.setAttribute("aria-pressed", String(b.dataset.topic === st.topic));
       const c = $(".pubs-n", b);
       if (c) c.textContent = PUBS.filter(p => p.topics.has(b.dataset.topic) && matches(p, "topic")).length;
     });
+
+    // Co-author menu adds to the selection; chips show and remove it.
+    coSelect.value = "";
+    coSelect.options[0].textContent = st.cos.length ? "Add a co-author" : "Filter by co-author";
+    [...coSelect.options].forEach(o => { if (o.value) o.disabled = st.cos.includes(o.value); });
+    const sel = $(".pubs-sel", root);
+    sel.hidden = !st.cos.length;
+    $(".pubs-chips", sel).innerHTML = st.cos.map(a =>
+      `<button type="button" class="pubs-chip" data-remove="${esc(a)}" aria-label="Remove ${esc(a)}">${esc(a)}<span aria-hidden="true">×</span></button>`).join("");
+    $(".pubs-match", sel).hidden = st.cos.length < 2;
+    $$("[data-match]", sel).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.match === st.match)));
+
     $$(".pubs-yr", root).forEach(b => {
       const y = Number(b.dataset.year), m = PUBS.filter(p => p.year === y && !p.el.hidden).length;
       $(".pubs-yr-m", b).style.width = (m / maxPerYear * 100) + "%";
@@ -226,13 +245,65 @@ and coauthor-graph:select events.
       b.disabled = m === 0;
       b.setAttribute("aria-label", `${y}: ${m} papers. Jump to ${y}.`);
     });
+    // The network marks the selection and fades co-authors with no paper
+    // among those shown.
+    tell("coauthor-graph:state", {
+      selected: st.cos.slice(),
+      active: active() ? [...new Set(PUBS.filter(p => !p.el.hidden).flatMap(p => p.authors))] : null
+    });
     spy();
   }
+  function toggleCoauthor(a) {
+    if (!coCount.has(a)) return;
+    st.cos = st.cos.includes(a) ? st.cos.filter(x => x !== a) : st.cos.concat(a);
+    update();
+  }
   function resetAll() {
-    st.topic = st.co = st.q = st.qRaw = "";
+    st.topic = st.q = st.qRaw = "";
+    st.cos = [];
+    st.match = "any";
     $$("[data-f]", root).forEach(el => { el.value = ""; });
     update();
   }
+
+  // ---- Co-author network, shown in the page ----------------------------------------
+  // The network (coauthor_graph.html, embedded mode) is included after this
+  // list. The "Co-author network" button moves it into a panel at the
+  // bottom of the filter area and shows it.
+  const netSlot = document.createElement("div");
+  netSlot.className = "pubs-netslot";
+  netSlot.hidden = true;
+  bar.append(netSlot);
+  let netOpen = false;
+  const netButtons = () => $$(".pubs-net", root);
+  function setNetwork(open) {
+    netOpen = open;
+    netButtons().forEach(b => {
+      b.setAttribute("aria-expanded", String(open));
+      $("span", b).textContent = open ? "Hide network" : "Co-author network";
+    });
+    const g = document.getElementById("coauthor-graph");
+    if (g && g.parentNode !== netSlot) netSlot.append(g);
+    netSlot.hidden = !open;
+    if (open) {
+      tell("coauthor-graph:show");
+      update();
+    } else {
+      tell("coauthor-graph:hide");
+    }
+  }
+  document.addEventListener("coauthor-graph:toggle", e => toggleCoauthor(e.detail && e.detail.author));
+  document.addEventListener("coauthor-graph:clear", () => { st.cos = []; update(); });
+  document.addEventListener("coauthor-graph:close", () => {
+    setNetwork(false);
+    const b = netButtons()[0];
+    if (b) b.focus();
+  });
+  const checkNetwork = () => {
+    if (!document.getElementById("coauthor-graph")) netButtons().forEach(b => { b.hidden = true; });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkNetwork);
+  else checkNetwork();
 
   // ---- Year navigator ----------------------------------------------------------
   function scrollToYear(y) {
@@ -392,32 +463,34 @@ and coauthor-graph:select events.
   function linkToView() {
     const q = new URLSearchParams();
     if (st.topic) q.set("topic", st.topic);
-    if (st.co) q.set("coauthor", st.co);
+    st.cos.forEach(a => q.append("coauthor", a));
+    if (st.cos.length > 1 && st.match === "all") q.set("match", "all");
     if (st.qRaw) q.set("q", st.qRaw);
     const s = q.toString();
     return location.origin + location.pathname + (s ? "?" + s : "");
   }
 
   // ---- Events --------------------------------------------------------------------------
-  $$("[data-f]", root).forEach(el => {
-    const f = el.dataset.f;
-    el.addEventListener(el.tagName === "INPUT" ? "input" : "change", () => {
-      if (f === "q") { st.qRaw = el.value.trim(); st.q = norm(st.qRaw); } else st[f] = el.value;
-      update();
-    });
+  coSelect.addEventListener("change", () => {
+    const a = coSelect.value;
+    if (a && !st.cos.includes(a)) st.cos = st.cos.concat(a);
+    update();
   });
+  const search = $('[data-f="q"]', root);
+  search.addEventListener("input", () => { st.qRaw = search.value.trim(); st.q = norm(st.qRaw); update(); });
   root.addEventListener("click", e => {
     const t = e.target;
     const pill = t.closest(".pubs-pill");
     if (pill) { st.topic = pill.dataset.topic && st.topic !== pill.dataset.topic ? pill.dataset.topic : ""; update(); return; }
     const yr = t.closest(".pubs-yr, .pubs-col");
     if (yr) { scrollToYear(yr.dataset.year); return; }
+    const chip = t.closest("[data-remove]");
+    if (chip) { toggleCoauthor(chip.dataset.remove); return; }
+    const m = t.closest("[data-match]");
+    if (m) { st.match = m.dataset.match; update(); return; }
+    if (t.closest(".pubs-clear-co")) { st.cos = []; update(); return; }
     if (t.closest(".pubs-reset")) { resetAll(); return; }
-    const net = t.closest(".pubs-net");
-    if (net) {
-      document.dispatchEvent(new CustomEvent("coauthor-graph:open", { detail: { author: st.co || null, opener: net } }));
-      return;
-    }
+    if (t.closest(".pubs-net")) { setNetwork(!netOpen); return; }
     if (t.closest("[data-copybib]")) { copyShown(); return; }
     // With filters set, download only the papers shown; otherwise the link
     // downloads the whole file.
@@ -432,20 +505,13 @@ and coauthor-graph:select events.
       if (entry) copyText(entry + "\n", `Copied the BibTeX entry for “${p.title.length > 48 ? p.title.slice(0, 47) + "…" : p.title}”.`);
     }
   });
-  // A co-author chosen in the network pop-up (null: all papers).
-  document.addEventListener("coauthor-graph:select", e => {
-    const author = e.detail && e.detail.author;
-    st.topic = st.q = st.qRaw = "";
-    $$('[data-f="q"]', root).forEach(el => { el.value = ""; });
-    st.co = author && coCount.has(author) ? author : "";
-    update();
-  });
 
   // Filters from the address (links made with "Copy link").
   const qs = new URLSearchParams(location.search);
   if (TOPICS.some(t => t.k === qs.get("topic"))) st.topic = qs.get("topic");
-  if (coCount.has(qs.get("coauthor"))) st.co = qs.get("coauthor");
-  if (qs.get("q")) { st.qRaw = qs.get("q").trim(); st.q = norm(st.qRaw); $('[data-f="q"]', root).value = st.qRaw; }
+  st.cos = [...new Set(qs.getAll("coauthor"))].filter(a => coCount.has(a));
+  if (qs.get("match") === "all") st.match = "all";
+  if (qs.get("q")) { st.qRaw = qs.get("q").trim(); st.q = norm(st.qRaw); search.value = st.qRaw; }
   update();
 
   const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
@@ -478,6 +544,25 @@ select.pubs-ctl {
 .pubs-status { font-size: 14px; color: var(--pubs-ink2); white-space: nowrap; }
 .pubs-reset { font: inherit; font-size: 14px; color: var(--pubs-link); background: none; border: 0; padding: 8px 4px; cursor: pointer; text-decoration: underline; }
 .pubs-net { margin-left: auto; }
+
+/* Selected co-authors */
+.pubs-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--pubs-ink2); }
+.pubs-chips { display: contents; }
+.pubs-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 6px 3px 12px; box-sizing: border-box;
+  font: inherit; font-size: 14px; color: var(--pubs-ink); cursor: pointer;
+  border: 1px solid #24292f; border-radius: 999px; background: #fff;
+}
+.pubs-chip span { font-size: 18px; line-height: 1; color: var(--pubs-ink2); width: 18px; text-align: center; }
+.pubs-chip:hover { background: #f3f4f6; }
+.pubs-chip:hover span { color: var(--pubs-ink); }
+.pubs-match { display: inline-flex; align-items: center; gap: 6px; }
+.pubs-seg { display: inline-flex; border: 1px solid var(--pubs-line); border-radius: 6px; overflow: hidden; }
+.pubs-seg button { font: inherit; font-size: 14px; min-height: 30px; padding: 2px 10px; border: 0; background: #fff; color: var(--pubs-ink); cursor: pointer; }
+.pubs-seg button + button { border-left: 1px solid var(--pubs-line); }
+.pubs-seg button[aria-pressed="true"] { background: #24292f; color: #fff; }
+.pubs-net[aria-expanded="true"] { background: #fff; border-color: var(--pubs-blue); box-shadow: inset 0 0 0 1px var(--pubs-blue); }
+
 .pubs-n { color: var(--pubs-ink2); font-variant-numeric: tabular-nums; }
 .pubs-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pubs-pill { font: inherit; font-size: 14px; color: var(--pubs-ink); min-height: 36px; padding: 4px 12px; cursor: pointer; border: 1px solid var(--pubs-line); border-radius: 999px; background: #fff; }
@@ -489,6 +574,16 @@ select.pubs-ctl {
   .pubs-pills::-webkit-scrollbar { display: none; }
   .pubs-pill { flex: none; }
   .pubs-net { margin-left: 0; }
+}
+
+
+/* Co-author network: a light grey panel at the bottom of the filter area */
+.pubs-netslot .coauthor-graph {
+  --coauthor-graph-bg: #f6f8fa; background: #f6f8fa; border-radius: 10px; padding: 4px 8px 10px 16px;
+}
+.pubs-netslot .coauthor-graph__caption { color: var(--pubs-ink2); padding-right: 8px; }
+@media (max-width: 600px) {
+  .pubs-netslot .coauthor-graph { --coauthor-graph-height: 380px; padding: 2px 6px 10px 10px; margin: 0 -6px; }
 }
 
 /* Buttons */

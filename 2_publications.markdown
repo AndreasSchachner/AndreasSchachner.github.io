@@ -9,4 +9,4 @@ Detailed information about my publications can also be found on
 
 {% include publications_list.html %}
 
-{% include coauthor_graph.html mode="dialog" %}
+{% include coauthor_graph.html mode="embed" %}
