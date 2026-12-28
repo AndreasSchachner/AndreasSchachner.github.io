@@ -15,7 +15,8 @@ Two modes:
   the graph starts hidden; the page moves it to where it should appear
   and shows it, and it is drawn the first time it is shown. The page owns
   the co-author selection. Events on document:
-    page to graph: "coauthor-graph:show", "coauthor-graph:hide",
+    page to graph: "coauthor-graph:prepare" (start loading D3),
+      "coauthor-graph:show", "coauthor-graph:hide",
       "coauthor-graph:state" (detail: { selected: [names], active: [names
       on the papers shown], or null when nothing is filtered });
     graph to page: "coauthor-graph:toggle" (detail: { author }) when a
@@ -24,11 +25,14 @@ Two modes:
   Selected co-authors get a dark ring and a visible name; co-authors with
   no paper among those shown are faded.
 {%- endcomment -%}
+{%- assign cg_d3_src = "https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js" -%}
+{%- assign cg_d3_sri = "sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ" -%}
 {%- assign cg_embed = false -%}
 {%- if include.mode == "embed" -%}{%- assign cg_embed = true -%}{%- endif -%}
 
 {%- if cg_embed %}
-<div class="coauthor-graph coauthor-graph--embed" id="coauthor-graph" hidden>
+<div class="coauthor-graph coauthor-graph--embed" id="coauthor-graph" hidden
+     data-d3-src="{{ cg_d3_src }}" data-d3-integrity="{{ cg_d3_sri }}">
   <div class="coauthor-graph__header">
     <h2 id="coauthor-graph-title">Co-author network</h2>
     <button type="button" class="coauthor-graph__close"
@@ -43,7 +47,8 @@ Two modes:
   </p>
 </div>
 {%- else %}
-<div class="coauthor-graph" id="coauthor-graph">
+<div class="coauthor-graph" id="coauthor-graph"
+     data-publications="{{ '/publications/' | relative_url }}">
   <div class="coauthor-graph__header">
     <h3 id="coauthor-graph-title">Co-author network</h3>
     <p class="coauthor-graph__caption">
@@ -62,6 +67,7 @@ Two modes:
     <h4 class="coauthor-graph__panel-name"></h4>
     <p class="coauthor-graph__panel-summary"></p>
     <ul class="coauthor-graph__panel-papers"></ul>
+    <a class="coauthor-graph__panel-link" hidden></a>
   </div>
   <noscript>
     <p><em>Interactive graph requires JavaScript. The year-grouped
@@ -69,10 +75,10 @@ Two modes:
   </noscript>
 </div>
 {%- endif %}
+{%- unless cg_embed %}
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.2/d3.min.js"
-        integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ"
-        crossorigin="anonymous"></script>
+<script src="{{ cg_d3_src }}" integrity="{{ cg_d3_sri }}" crossorigin="anonymous"></script>
+{%- endunless %}
 <script>
 (function () {
   // Build the graph from the publication list at every site build, so new
@@ -131,16 +137,8 @@ Two modes:
 
   // Co-authors who share only large-collaboration papers (more than
   // MAX_COLLAB_AUTHORS authors, e.g. white papers) have no links; leave them
-  // out of the drawing and (Collaborators page) count them in the caption.
+  // out of the drawing.
   const drawnNodes = data.nodes.filter(n => n.is_focal || n.papers_in_edges > 0);
-  const hiddenCount = data.nodes.length - drawnNodes.length;
-  if (hiddenCount > 0 && !isEmbed) {
-    const note = document.createElement("span");
-    note.className = "coauthor-graph__note";
-    note.textContent = " Not shown: " + hiddenCount + " co-authors who share only papers with more than " +
-      data.max_collab_authors + " authors with me (such as white papers).";
-    container.querySelector(".coauthor-graph__caption").append(note);
-  }
 
   // Lay out and draw the network in svgEl at the given size. Clicking a
   // circle calls onNode(d); clicking the background calls onBackground().
@@ -497,22 +495,35 @@ Two modes:
     const panelSummary = container.querySelector(".coauthor-graph__panel-summary");
     const panelPapers = container.querySelector(".coauthor-graph__panel-papers");
     const panelClose = container.querySelector(".coauthor-graph__panel-close");
+    const panelLink = container.querySelector(".coauthor-graph__panel-link");
+    const publicationsUrl = container.dataset.publications || "";
+    if (typeof d3 === "undefined") {
+      container.querySelector(".coauthor-graph__caption").textContent =
+        "The network could not be drawn: the D3 library did not load.";
+      return;
+    }
 
-    const width = container.clientWidth || 680;
     const height = 600;
     svgEl.style.width = "100%";
     svgEl.style.height = height + "px";
+    const width = svgEl.clientWidth || container.clientWidth || 680;
 
     const showPanel = d => {
       panelName.textContent = d.id;
       panelPapers.innerHTML = "";
+      // Link to the Publications page, filtered to the joint papers.
+      panelLink.hidden = !publicationsUrl;
       if (d.is_focal) {
         panelSummary.textContent =
           d.papers + " papers total; click any connected node to see joint work.";
+        panelLink.href = publicationsUrl;
+        panelLink.textContent = "All papers on the Publications page";
         return panel.removeAttribute("hidden");
       }
       const joint = d.joint_papers || [];
       const n = joint.length;
+      panelLink.href = publicationsUrl + "?" + new URLSearchParams({ coauthor: d.id });
+      panelLink.textContent = (n === 1 ? "This paper" : "These " + n + " papers") + " on the Publications page";
       panelSummary.textContent =
         n + " joint paper" + (n === 1 ? "" : "s") + " with " + focal + ".";
       joint.forEach(p => {
@@ -545,7 +556,7 @@ Two modes:
       graph.clearHighlight();
       panel.setAttribute("hidden", "");
     };
-    const graph = drawGraph(width, height, d => { showPanel(d); graph.highlight(d); }, clear);
+    const graph = drawGraph(width, height, d => { showPanel(d); graph.highlight(d); }, clear, { fit: true });
     panelClose.addEventListener("click", clear);
     return;
   }
@@ -555,6 +566,27 @@ Two modes:
   // in front of the visitor. Drawn again if its size has changed much (the
   // page moved it, or the window was resized).
   let graph = null, drawnW = 0, drawnH = 0;
+  // D3 (about 90 kB compressed) is loaded only when the network is first
+  // wanted: on "coauthor-graph:prepare" (the page sends it when the pointer
+  // or keyboard focus reaches its button) or at the latest on "show".
+  const caption = container.querySelector(".coauthor-graph__caption");
+  const captionText = caption.textContent;
+  let d3Loading = null;
+  function loadD3() {
+    if (typeof d3 !== "undefined") return Promise.resolve(true);
+    if (!d3Loading) {
+      d3Loading = new Promise(resolve => {
+        const sc = document.createElement("script");
+        sc.src = container.dataset.d3Src;
+        sc.setAttribute("integrity", container.dataset.d3Integrity);
+        sc.setAttribute("crossorigin", "anonymous");
+        sc.onload = () => resolve(typeof d3 !== "undefined");
+        sc.onerror = () => { sc.remove(); d3Loading = null; resolve(false); };
+        document.head.append(sc);
+      });
+    }
+    return d3Loading;
+  }
   let state = { selected: [], active: null };
   const tell = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
   const applyState = () => {
@@ -578,14 +610,18 @@ Two modes:
     state = e.detail || state;
     applyState();
   });
+  document.addEventListener("coauthor-graph:prepare", () => { loadD3(); });
   document.addEventListener("coauthor-graph:show", () => {
     container.hidden = false;
-    if (typeof d3 === "undefined") {
-      container.querySelector(".coauthor-graph__caption").textContent =
-        "The network could not be drawn: the D3 library did not load.";
-      return;
-    }
-    draw();
+    loadD3().then(ok => {
+      if (container.hidden) return;
+      if (!ok) {
+        caption.textContent = "The network could not be drawn: the D3 library did not load. Please try again later.";
+        return;
+      }
+      caption.textContent = captionText;
+      draw();
+    });
   });
   document.addEventListener("coauthor-graph:hide", () => {
     container.hidden = true;
@@ -683,6 +719,8 @@ Two modes:
   padding: 0.1rem 0.4rem;
 }
 .coauthor-graph__panel-close:hover { color: #0969da; }
+.coauthor-graph__panel-link { display: inline-block; margin-top: 0.5rem; font-size: 0.92rem; }
+.coauthor-graph__panel-link[hidden] { display: none; }
 
 /* Embedded mode (Publications page): no frame of its own; the page
    decides where it sits and how it is set off (see publications_list.html). */

@@ -69,8 +69,11 @@ code {
 }
 
 // Slightly tighter nav spacing on phones so site-title + hamburger
-// fit cleanly.
+// fit cleanly. minima places the menu button (36 px plus a 1 px border)
+// 9 px from the top, which was sized for its 56 px header; in the 44 px
+// header it ran 3 px past the bottom line. 3 px centres it.
 @media (max-width: 600px) {
   .site-title { font-size: 20px; line-height: 44px; }
   .site-header { min-height: 44px; }
+  .site-nav { top: 3px; }
 }

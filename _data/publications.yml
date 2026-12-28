@@ -103,7 +103,7 @@
   also: [flux-moduli]
   citations_inspire: 1
   earliest_date: "2026-11-15"
-- arxiv: 2609.16117
+- arxiv: "2609.16117"
   title: An attempt to derive the LVS from a 10d EFT perspective
   authors:
     - A. Hebecker
@@ -117,7 +117,7 @@
   also: []
   citations_inspire: 2
   earliest_date: "2026-09-14"
-- arxiv: 2603.04941
+- arxiv: "2603.04941"
   title: Parameter compression in the flux landscape
   authors:
     - A. Chauhan
@@ -134,7 +134,7 @@
   also: []
   citations_inspire: 8
   earliest_date: "2026-03-05"
-- arxiv: 2603.03433
+- arxiv: "2603.03433"
   title: "The COSMIC WISPers White Paper: The physics case for Weakly Interacting Slim Particles"
   authors:
     - A. Arza
@@ -272,7 +272,7 @@
   also: []
   citations_inspire: 64
   earliest_date: "2026-03-03"
-- arxiv: 2512.17995
+- arxiv: "2512.17995"
   title: Effective potentials, warping, and implications for F-term uplifting
   authors:
     - A. Hebecker
@@ -287,7 +287,7 @@
   also: []
   citations_inspire: 10
   earliest_date: "2025-12-19"
-- arxiv: 2512.17095
+- arxiv: "2512.17095"
   title: TASI Lectures on de Sitter Vacua
   authors:
     - L. McAllister
@@ -300,7 +300,7 @@
   also: []
   citations_inspire: 18
   earliest_date: "2025-12-18"
-- arxiv: 2512.00144
+- arxiv: "2512.00144"
   title: "Bayesian inference on Calabi--Yau moduli spaces and the axiverse: experimental data meets string theory"
   authors:
     - M. Jain
@@ -317,7 +317,7 @@
   also: []
   citations_inspire: 16
   earliest_date: "2025-11-28"
-- arxiv: 2507.07934
+- arxiv: "2507.07934"
   title: "Type IIB at eight derivatives: five-point axio-dilaton couplings"
   authors:
     - J. T. Liu
@@ -332,7 +332,7 @@
   also: []
   citations_inspire: 16
   earliest_date: "2025-07-10"
-- arxiv: 2507.00615
+- arxiv: "2507.00615"
   title: Coexisting flux string vacua from numerical Kähler moduli stabilisation
   authors:
     - S. AbdusSalam
@@ -347,7 +347,7 @@
   also: []
   citations_inspire: 8
   earliest_date: "2025-07-01"
-- arxiv: 2505.00149
+- arxiv: "2505.00149"
   title: Brief overview of Candidate de Sitter Vacua
   authors:
     - A. Schachner
@@ -359,7 +359,7 @@
   also: []
   citations_inspire: 6
   earliest_date: "2025-04-30"
-- arxiv: 2502.02256
+- arxiv: "2502.02256"
   title: A Fuzzy Axiverse from String Theory
   authors:
     - A. Schachner
@@ -371,7 +371,7 @@
   also: []
   citations_inspire: 0
   earliest_date: "2025-02-04"
-- arxiv: 2501.03984
+- arxiv: "2501.03984"
   title: Deep observations of the Type IIB flux landscape
   authors:
     - A. Chauhan
@@ -388,7 +388,7 @@
   also: []
   citations_inspire: 28
   earliest_date: "2025-01-07"
-- arxiv: 2412.12012
+- arxiv: "2412.12012"
   title: Fuzzy axions and associated relics
   authors:
     - E. Sheridan
@@ -408,7 +408,7 @@
   also: []
   citations_inspire: 46
   earliest_date: "2024-12-16"
-- arxiv: 2409.09211
+- arxiv: "2409.09211"
   title: Cambridge Lectures on The Standard Model
   authors:
     - F. Quevedo
@@ -421,7 +421,7 @@
   also: []
   citations_inspire: 16
   earliest_date: "2024-09-13"
-- arxiv: 2406.13751
+- arxiv: "2406.13751"
   title: Candidate de Sitter vacua
   authors:
     - L. McAllister
@@ -436,7 +436,7 @@
   also: []
   citations_inspire: 98
   earliest_date: "2024-06-19"
-- arxiv: 2405.08871
+- arxiv: "2405.08871"
   title: The DNA of Calabi-Yau Hypersurfaces
   authors:
     - N. MacFadden
@@ -468,7 +468,7 @@
   also: []
   citations_inspire: 29
   earliest_date: "2023-10-10"
-- arxiv: 2308.15525
+- arxiv: "2308.15525"
   title: New non-supersymmetric flux vacua in string theory
   authors:
     - S. Krippendorf
@@ -481,7 +481,7 @@
   also: []
   citations_inspire: 28
   earliest_date: "2023-08-29"
-- arxiv: 2307.15749
+- arxiv: "2307.15749"
   title: W0_sample = np.random.normal(0,1)?
   authors:
     - J. Ebelt
@@ -509,7 +509,7 @@
   also: []
   citations_inspire: 44
   earliest_date: "2023-06-09"
-- arxiv: 2303.01548
+- arxiv: "2303.01548"
   title: Testing BSM physics with gravitational waves
   authors:
     - F. Muia
@@ -551,7 +551,7 @@
   also: []
   citations_inspire: 36
   earliest_date: "2022-05-23"
-- arxiv: 2204.13115
+- arxiv: "2204.13115"
   title: A database of Calabi-Yau orientifolds and the size of D3-tadpoles
   authors:
     - C. Crinò
@@ -566,7 +566,7 @@
   also: []
   citations_inspire: 54
   earliest_date: "2022-04-27"
-- arxiv: 2111.11466
+- arxiv: "2111.11466"
   title: Probing the Structure of String Theory Vacua with Genetic Algorithms and Reinforcement Learning
   authors:
     - A. Cole
@@ -581,7 +581,7 @@
   also: []
   citations_inspire: 54
   earliest_date: "2021-11-22"
-- arxiv: 2109.14624
+- arxiv: "2109.14624"
   title: Systematics of type IIB moduli stabilisation with odd axions
   authors:
     - M. Cicoli
@@ -595,7 +595,7 @@
   also: [axions-axiverse]
   citations_inspire: 53
   earliest_date: "2021-09-29"
-- arxiv: 2106.11964
+- arxiv: "2106.11964"
   title: The Standard Model quiver in de Sitter string compactifications
   authors:
     - M. Cicoli
@@ -612,7 +612,7 @@
   also: []
   citations_inspire: 75
   earliest_date: "2021-06-22"
-- arxiv: 2106.04592
+- arxiv: "2106.04592"
   title: Systematics of the α′ expansion in F-theory
   authors:
     - M. Cicoli
@@ -628,7 +628,7 @@
   also: []
   citations_inspire: 49
   earliest_date: "2021-06-08"
-- arxiv: 1907.10072
+- arxiv: "1907.10072"
   title: Searching the Landscape of Flux Vacua with Genetic Algorithms
   authors:
     - A. Cole
@@ -642,7 +642,7 @@
   also: []
   citations_inspire: 93
   earliest_date: "2019-07-23"
-- arxiv: 1812.05626
+- arxiv: "1812.05626"
   title: Large Field Ranges from Aligned and Misaligned Winding
   authors:
     - A. Hebecker
@@ -656,7 +656,7 @@
   also: []
   citations_inspire: 39
   earliest_date: "2018-12-13"
-- arxiv: 1612.03038
+- arxiv: "1612.03038"
   title: Universal scaling of unequal-time correlation functions in ultracold Bose gases far from equilibrium
   authors:
     - A. Schachner

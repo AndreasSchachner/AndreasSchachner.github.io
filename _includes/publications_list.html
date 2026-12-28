@@ -276,6 +276,13 @@ coauthor-graph:* events, listed at the top of coauthor_graph.html.
   bar.append(netSlot);
   let netOpen = false;
   const netButtons = () => $$(".pubs-net", root);
+  // The network loads its drawing library when first wanted; ask for it as
+  // soon as the pointer or keyboard focus reaches the button.
+  netButtons().forEach(b => {
+    const prepare = () => tell("coauthor-graph:prepare");
+    b.addEventListener("pointerenter", prepare, { once: true });
+    b.addEventListener("focus", prepare, { once: true });
+  });
   function setNetwork(open) {
     netOpen = open;
     netButtons().forEach(b => {
