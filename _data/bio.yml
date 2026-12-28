@@ -1,0 +1,124 @@
+# Biography page (bio.markdown), laid out by _includes/bio_page.html.
+#
+# Every list is shown in the order written here: keep the newest entry first.
+# Text may contain inline HTML (<em>, <a href="...">); write a literal & as &amp;.
+#
+# short             the third-person biography at the top of the page
+# career            positions, degrees and research visits on one timeline
+#   dates           as shown, e.g. "Since 10/2026" or "09/2022 – 09/2026"
+#   kind            Position | Degree | Research visit  (Position gets a filled blue dot)
+#   title, note     the role or degree; note is shown in brackets after it (optional)
+#   place           institution(s)
+#   detail          one more line, e.g. supervisor and thesis (optional)
+# prizes, scholarships
+#   year            as shown, e.g. "2021" or "2019–2022"
+#   title, by       the award and who awarded it
+#   detail          one more line (optional)
+
+short: >-
+  Andreas Schachner is a postdoctoral researcher and lecturer (<em>Akademischer Rat auf Zeit</em>)
+  at the Institute for Theoretical Physics, Heidelberg University. Before moving to Heidelberg in
+  2026, Schachner held a four-year joint research associate position at Cornell University and the
+  Arnold Sommerfeld Center for Theoretical Physics at LMU Munich, following a PhD at DAMTP,
+  University of Cambridge, in 2022. Schachner’s research lies at the interface of string theory,
+  quantum gravity and machine learning, with a focus on flux vacua, moduli stabilisation, de Sitter
+  constructions, higher-derivative corrections and axion phenomenology, and on open-source,
+  JAX-native scientific software for high-energy theory.
+
+career:
+  - dates: Since 10/2026
+    kind: Position
+    title: Akademischer Rat auf Zeit
+    note: postdoctoral researcher and lecturer
+    place: Institute for Theoretical Physics, Heidelberg University, Germany
+    detail: 3+3-year appointment
+
+  - dates: 09/2022 – 09/2026
+    kind: Position
+    title: Research associate
+    note: four-year joint position
+    place: >-
+      Department of Physics, Cornell University, Ithaca, USA, and Arnold Sommerfeld Center for
+      Theoretical Physics, LMU Munich, Germany
+
+  - dates: 10/2019 – 08/2022
+    kind: Degree
+    title: PhD in Applied Mathematics and Theoretical Physics
+    place: DAMTP, University of Cambridge, UK
+    detail: >-
+      Supervisor: Prof. Fernando Quevedo. Thesis:
+      <a href="https://www.repository.cam.ac.uk/handle/1810/342316"><em>On Vacuum Structures and
+      Quantum Corrections in String Theory</em></a>
+
+  - dates: 03/2019 – 09/2019
+    kind: Research visit
+    title: Research visitor
+    place: >-
+      University of Wisconsin–Madison (Prof. Gary Shiu), Heidelberg University (Prof. Arthur
+      Hebecker) and ICTP Trieste (Prof. Fernando Quevedo)
+    detail: Funded by an Exposé scholarship of the German Academic Scholarship Foundation
+
+  - dates: 08/2015 – 02/2019
+    kind: Degree
+    title: Master’s degree in Physics
+    place: Heidelberg University, Germany
+    detail: >-
+      Supervisor: Prof. Arthur Hebecker. Thesis paper:
+      <a href="https://arxiv.org/abs/1812.05626"><em>Large Field Ranges from Aligned and Misaligned
+      Winding</em></a> (arXiv:1812.05626)
+
+  - dates: 10/2016 – 07/2017
+    kind: Degree
+    title: Part III of the Mathematical Tripos
+    note: Master of Advanced Study in Mathematics
+    place: University of Cambridge, UK
+
+  - dates: 09/2012 – 09/2015
+    kind: Degree
+    title: Bachelor’s degree in Physics
+    place: Heidelberg University, Germany
+    detail: >-
+      Supervisor: Prof. Jürgen Berges. Thesis paper:
+      <a href="https://arxiv.org/abs/1612.03038"><em>Universal scaling of unequal-time correlation
+      functions in ultracold Bose gases far from equilibrium</em></a> (arXiv:1612.03038)
+
+prizes:
+  - year: "2021"
+    title: Smith-Knight and Rayleigh-Knight Prize
+    by: University of Cambridge
+    detail: For an essay on quantum corrections in string theory compactifications
+
+  - year: "2019"
+    title: Otto Haxel Prize
+    by: Department of Physics and Astronomy, Heidelberg University
+    detail: >-
+      For “an outstanding theoretical Master’s thesis”; awarded once per year for the best
+      theoretical and experimental work
+
+  - year: "2017"
+    title: E.M. Burnett Prize
+    by: University of Cambridge
+    detail: For excellent results in Part III of the Mathematical Tripos
+
+scholarships:
+  - year: 2020–2022
+    title: PhD scholarship
+    by: German Academic Scholarship Foundation (Studienstiftung des deutschen Volkes)
+
+  - year: 2019–2022
+    title: STFC studentship
+    by: Awarded by DAMTP, University of Cambridge
+
+  - year: 2019–2020
+    title: Helen Stone Scholarship
+    by: Cambridge Trust
+
+  - year: "2019"
+    title: Exposé scholarship
+    by: German Academic Scholarship Foundation
+    detail: In support of ambitious research prior to a PhD
+
+  - year: 2013–2018
+    title: Scholarship
+    by: German Academic Scholarship Foundation
+    detail: Supporting the education of exceptional academic talents

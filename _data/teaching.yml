@@ -1,0 +1,117 @@
+# Teaching page (teaching.markdown), laid out by _includes/teaching_page.html.
+#
+# Every list is shown in the order written here: keep the newest entry first.
+# Text may contain inline HTML (<em>, <a href="...">); write a literal & as &amp;.
+#
+# intro             the paragraph under the page title
+# books             shown as book tiles linking to arXiv
+#   kind            e.g. "Textbook in preparation" or "Lecture notes"
+#   title, arxiv    arXiv ID in quotes, e.g. "2409.09211" (unquoted, YAML reads it as a number)
+#   with, basis, status
+# schools           lectures at international schools and programmes
+#   when, title, event, event_url, where, materials, materials_url
+# courses           university teaching, one group per institution and period
+#   institution, years
+#   items           one row each: course, role, term, lecturer (role and lecturer optional),
+#                   detail (optional line under the course name).
+#                   Terms: SoSe, WiSe, Lent and Michaelmas get an explanation on hover.
+
+intro: >-
+  I have taught and supervised across three institutions (Cambridge, Heidelberg, Munich),
+  delivered lectures at international schools and programmes, and have a textbook in
+  preparation with Cambridge University Press.
+
+books:
+  - kind: Textbook in preparation
+    title: Cambridge Lectures on the Standard Model
+    arxiv: "2409.09211"
+    with: with Fernando Quevedo (University of Cambridge)
+    basis: Based on the Part III lectures at the University of Cambridge, held 2020–2022.
+    status: Under contract with Cambridge University Press; publication planned for early 2028.
+
+  - kind: Lecture notes
+    title: TASI Lectures on de Sitter Vacua
+    arxiv: "2512.17095"
+    with: with Liam McAllister (Cornell University)
+    basis: >-
+      Based on lectures by L. McAllister at
+      <a href="https://sites.google.com/colorado.edu/tasi-2025-hub/home">TASI 2025</a>.
+    status: Invited for publication in Physics Reports.
+
+schools:
+  - when: June 2026
+    title: Toric methods for Calabi–Yau compactifications and the string landscape
+    event: >-
+      The Unreasonable Effectiveness of Toric Geometry — Bridging Mathematics, Computation, and
+      String Theory
+    event_url: https://www.esi.ac.at/events/e587/
+    where: Erwin Schrödinger International Institute for Mathematics and Physics (ESI), Vienna
+    materials: Lecture notes on GitHub
+    materials_url: https://github.com/AndreasSchachner/unreasonable-torics
+
+  - when: December 2024
+    title: Machine Learning Techniques in the String Landscape
+    event: XX Avogadro Meeting on Strings, Supergravity and Gauge Theories
+    event_url: https://agenda.infn.it/event/42186/
+    where: Naples
+    materials: Materials on GitHub
+    materials_url: https://github.com/AndreasSchachner/ml-string-landscape
+
+courses:
+  - institution: LMU Munich
+    years: 2023–2025
+    items:
+      - course: AI Lab Course
+        detail: Guiding students in applying neural networks to solve PDEs in physics
+        role: Supervisor
+        term: SoSe 2024, SoSe 2025
+      - course: String Theory I
+        role: Tutorials
+        term: WiSe 2024/25
+        lecturer: PD Dr. R. Blumenhagen
+      - course: String Theory I
+        role: Tutorials
+        term: WiSe 2023/24
+        lecturer: Dr. R. Helling
+      - course: Lunch Seminar series
+        role: Organiser
+        term: WiSe 2023/24
+        lecturer: "Group: Prof. Dr. D. Lüst"
+
+  - institution: University of Cambridge
+    years: 2019–2022
+    items:
+      - course: Standard Model
+        role: Example classes
+        term: Lent 2020–2022
+        lecturer: Prof. F. Quevedo
+      - course: Advanced Quantum Field Theory
+        role: Example classes
+        term: Lent 2021–2022
+        lecturer: Prof. M. Wingate
+      - course: Advanced Quantum Field Theory
+        role: Drop-in sessions
+        term: Lent 2021
+      - course: Part III Seminar Series
+        role: Supervisor and host
+        term: Michaelmas 2020
+
+  - institution: Heidelberg University
+    years: 2015–2018
+    items:
+      - course: Quantum Mechanics
+        role: Tutorials
+        term: SoSe 2018
+        lecturer: Prof. A. Hebecker
+      - course: Electrodynamics
+        role: Tutorials
+        term: WiSe 2017/18
+        lecturer: Prof. B. M. Schäfer
+      - course: Mathematical Methods in Physics
+        role: Tutorials
+        term: SoSe 2016
+        lecturer: Prof. M. Salmhofer
+      - course: Classical Mechanics
+        role: Tutorials
+        term: WiSe 2015/16
+        lecturer: Prof. M. Bartelmann

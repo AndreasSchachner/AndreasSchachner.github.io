@@ -1,0 +1,75 @@
+{%- comment -%}
+Biography page body (bio.markdown). All content comes from _data/bio.yml; this file only
+lays it out: a short biography with an email link (site.email from _config.yml), one
+timeline of positions, degrees and research visits, then prizes and scholarships side by
+side. Lists keep the data file's order.
+{%- endcomment -%}
+{%- assign bio = site.data.bio -%}
+<style>
+.bio a { text-decoration: none; }
+.bio a:hover { text-decoration: underline; }
+.post-content h2.bio-h { font-size: 1.45rem; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; margin: 2.2rem 0 .7rem; padding-bottom: .35rem; border-bottom: 1px solid #e1e4e8; }
+
+.bio-intro { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 1.6rem; align-items: start; margin: .3rem 0 .5rem; }
+.bio-photo { width: 140px; height: auto; border-radius: 6px; display: block; }
+.bio-lead { font-size: 1.04rem; line-height: 1.62; margin: 0 0 .8rem; color: #1f2328; }
+.bio-contact { margin: 0; font-size: .95rem; color: #57606a; }
+
+.bio-tl { list-style: none; margin: .3rem 0 0; padding: 0 0 0 1.6rem; position: relative; }
+.bio-tl::before { content: ""; position: absolute; left: .5rem; top: .6rem; bottom: .9rem; width: 2px; background: #d0d7de; }
+.bio-tl > li { position: relative; margin: 0; padding: 0 0 1.15rem; }
+.bio-tl > li::before { content: ""; position: absolute; left: -1.42rem; top: .42rem; width: .8rem; height: .8rem; border-radius: 50%; box-sizing: border-box; background: #fff; border: 2px solid #f47230; }
+.bio-tl > li.bio-tl-position::before { background: #0969da; border-color: #0969da; }
+.bio-tl-d { font-size: .88rem; color: #57606a; font-variant-numeric: tabular-nums; }
+.bio-tl-k { font-size: .78rem; color: #57606a; border: 1px solid #d0d7de; border-radius: 999px; padding: .02rem .5rem; margin-left: .45rem; white-space: nowrap; }
+.bio-tl-t { display: block; font-weight: 600; color: #1f2328; margin-top: .05rem; }
+.bio-tl-n { font-weight: 400; color: #57606a; }
+.bio-tl-at { display: block; }
+.bio-tl-x { display: block; color: #57606a; font-size: .92rem; margin-top: .1rem; }
+
+.bio-aw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem; }
+.post-content .bio-aw h3 { font-size: 1.02rem; font-weight: 600; margin: 0 0 .3rem; color: #1f2328; }
+.bio-aw ul { list-style: none; margin: 0; padding: 0; }
+.bio-aw li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: .7rem; padding: .45rem 0; border-top: 1px solid #eef0f2; margin: 0; }
+.bio-aw-y { font-variant-numeric: tabular-nums; color: #0969da; font-weight: 600; font-size: .93rem; padding-top: .05rem; }
+.bio-aw-t { font-weight: 600; color: #1f2328; }
+.bio-aw-at { display: block; font-size: .92rem; color: #57606a; }
+.bio-aw-x { display: block; font-size: .86rem; color: #57606a; margin-top: .1rem; }
+
+@media (max-width: 720px) { .bio-aw { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .bio-intro { display: flow-root; }
+  .bio-photo { float: left; width: 96px; margin: .25rem 1rem .4rem 0; }
+  .bio-lead { font-size: 1rem; }
+}
+</style>
+
+<div class="bio">
+<div class="bio-intro">
+<img class="bio-photo" src="{{ '/images/profile01.JPG' | relative_url }}" alt="Portrait of Andreas Schachner" width="140" height="193">
+<div>
+<p class="bio-lead">{{ bio.short }}</p>
+<p class="bio-contact">Contact: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+</div>
+</div>
+
+<h2 class="bio-h">Career</h2>
+<ol class="bio-tl">
+{%- for c in bio.career %}
+<li class="bio-tl-{{ c.kind | downcase | replace: ' ', '-' }}"><span class="bio-tl-d">{{ c.dates }}</span><span class="bio-tl-k">{{ c.kind }}</span><span class="bio-tl-t">{{ c.title }}{% if c.note %} <span class="bio-tl-n">({{ c.note }})</span>{% endif %}</span><span class="bio-tl-at">{{ c.place }}</span>{% if c.detail %}<span class="bio-tl-x">{{ c.detail }}</span>{% endif %}</li>
+{%- endfor %}
+</ol>
+
+<h2 class="bio-h">Prizes and scholarships</h2>
+<div class="bio-aw">
+{%- for list in (1..2) %}
+{%- if list == 1 %}{% assign heading = "Prizes" %}{% assign rows = bio.prizes %}{% else %}{% assign heading = "Scholarships and studentships" %}{% assign rows = bio.scholarships %}{% endif %}
+<div><h3>{{ heading }}</h3><ul>
+{%- for p in rows %}
+<li><span class="bio-aw-y">{{ p.year }}</span><div><span class="bio-aw-t">{{ p.title }}</span><span class="bio-aw-at">{{ p.by }}</span>{% if p.detail %}<span class="bio-aw-x">{{ p.detail }}</span>{% endif %}</div></li>
+{%- endfor %}
+</ul></div>
+{%- endfor %}
+</div>
+</div>
+

@@ -1,0 +1,84 @@
+{%- comment -%}
+Teaching page body (teaching.markdown). All content comes from _data/teaching.yml; this
+file only lays it out: book tiles (one per row), a dated list of school lectures, and one table of
+university teaching (course, role, term, lecturer) grouped by institution. On phones the
+table turns into a compact list. Lists keep the data file's order.
+{%- endcomment -%}
+{%- assign teach = site.data.teaching -%}
+<style>
+.teach a { text-decoration: none; }
+.teach a:hover { text-decoration: underline; }
+.post-content h2.teach-h { font-size: 1.45rem; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; margin: 2.2rem 0 .7rem; padding-bottom: .35rem; border-bottom: 1px solid #e1e4e8; }
+.teach-intro { color: #24292f; max-width: 44rem; }
+.teach abbr[title] { text-decoration: underline dotted #8c959f; cursor: help; }
+
+.teach-books { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; margin: .2rem 0 .3rem; }
+.teach-book { display: grid; grid-template-columns: 96px minmax(0, 46rem); gap: 1.1rem; align-items: start; }
+.post-content .teach a.teach-cover { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 96px; height: 132px; border-radius: 3px 6px 6px 3px; padding: .6rem .55rem; color: #fff; background: #0a3069; box-shadow: inset 5px 0 0 rgba(255, 255, 255, .14), 0 1px 3px rgba(0, 0, 0, .18); font-size: .74rem; line-height: 1.2; text-decoration: none; }
+.post-content .teach a.teach-cover--alt { background: #24292f; }
+.teach-cover b { font-size: .8rem; line-height: 1.18; }
+.teach-kind { font-size: .82rem; color: #57606a; }
+.teach-title { display: block; font-weight: 600; font-size: 1.05rem; line-height: 1.3; color: #1f2328; margin: .1rem 0 .2rem; }
+.teach-with { display: block; font-size: .9rem; color: #24292f; margin-top: .15rem; }
+.teach-note { display: block; font-size: .9rem; color: #57606a; margin-top: .15rem; }
+
+.teach-schools { list-style: none; margin: 0; padding: 0; }
+.teach-schools li { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 1rem; margin: 0; padding: .55rem 0; border-top: 1px solid #eef0f2; }
+.teach-schools li:first-child { border-top: 0; }
+.teach-when { color: #57606a; font-size: .92rem; white-space: nowrap; }
+.teach-st { display: block; font-weight: 600; color: #1f2328; }
+.teach-sm { display: block; color: #57606a; font-size: .9rem; }
+
+.post-content table.teach-tt { display: table; width: 100%; border: 0; border-collapse: collapse; font-size: .95rem; color: #24292f; margin: 0 0 1rem; }
+table.teach-tt tr:nth-child(n) { background: none; }
+table.teach-tt th, table.teach-tt td { border: 0; border-bottom: 1px solid #eef0f2; padding: .5rem .7rem .5rem 0; text-align: left; vertical-align: top; background: none; }
+table.teach-tt thead th { font-size: .82rem; font-weight: 600; color: #57606a; border-bottom: 1px solid #d0d7de; }
+table.teach-tt tr.teach-grp th { font-size: 1rem; font-weight: 600; color: #1f2328; padding-top: 1.2rem; border-bottom: 1px solid #d0d7de; }
+table.teach-tt tr.teach-grp th span { font-weight: 400; color: #57606a; margin-left: .4rem; }
+table.teach-tt td.teach-term { white-space: nowrap; color: #57606a; font-variant-numeric: tabular-nums; }
+table.teach-tt .teach-x { display: block; font-size: .88rem; color: #57606a; }
+
+@media (max-width: 600px) {
+  .teach-schools li { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  table.teach-tt thead { display: none; }
+  table.teach-tt tr.teach-grp th { display: block; }
+  table.teach-tt tr:not(.teach-grp) { display: block; padding: .5rem 0; border-bottom: 1px solid #eef0f2; }
+  table.teach-tt tr:not(.teach-grp) td { display: inline; border: 0; padding: 0; color: #57606a; font-size: .9rem; }
+  table.teach-tt tr:not(.teach-grp) td:first-child { display: block; color: #1f2328; font-size: .95rem; font-weight: 600; }
+  table.teach-tt tr:not(.teach-grp) td:first-child .teach-x { font-weight: 400; }
+  table.teach-tt tr:not(.teach-grp) td:nth-child(2):not(:empty) + td::before,
+  table.teach-tt tr:not(.teach-grp) td:nth-child(4):not(:empty)::before { content: " · "; }
+}
+</style>
+
+<div class="teach">
+<p class="teach-intro">{{ teach.intro }}</p>
+
+<h2 class="teach-h">Books and lecture notes</h2>
+<div class="teach-books">
+{%- for b in teach.books %}
+<div class="teach-book"><a class="teach-cover{% cycle 'cover': '', ' teach-cover--alt' %}" href="https://arxiv.org/abs/{{ b.arxiv }}" aria-label="{{ b.title }} on arXiv"><b>{{ b.title }}</b><span>arXiv<br>{{ b.arxiv }}</span></a><div><span class="teach-kind">{{ b.kind }}</span><a class="teach-title" href="https://arxiv.org/abs/{{ b.arxiv }}">{{ b.title }}</a><span class="teach-with">{{ b.with }}</span><span class="teach-note">{{ b.basis }}</span><span class="teach-note">{{ b.status }}</span></div></div>
+{%- endfor %}
+</div>
+
+<h2 class="teach-h">Lectures at international schools and programmes</h2>
+<ul class="teach-schools">
+{%- for s in teach.schools %}
+<li><span class="teach-when">{{ s.when }}</span><div><span class="teach-st">{{ s.title }}</span><span class="teach-sm"><a href="{{ s.event_url }}">{{ s.event }}</a>, {{ s.where }}.{% if s.materials_url %} <a href="{{ s.materials_url }}">{{ s.materials }}</a>{% endif %}</span></div></li>
+{%- endfor %}
+</ul>
+
+<h2 class="teach-h">University teaching</h2>
+<table class="teach-tt">
+<thead><tr><th>Course</th><th>Role</th><th>Term</th><th>Lecturer</th></tr></thead>
+<tbody>
+{%- for g in teach.courses %}
+<tr class="teach-grp"><th colspan="4">{{ g.institution }}<span>{{ g.years }}</span></th></tr>
+{%- for r in g.items %}
+{%- capture term -%}{{ r.term | replace: "WiSe", '<abbr title="Wintersemester (winter semester)">WiSe</abbr>' | replace: "SoSe", '<abbr title="Sommersemester (summer semester)">SoSe</abbr>' | replace: "Lent", '<abbr title="Lent term (January–March)">Lent</abbr>' | replace: "Michaelmas", '<abbr title="Michaelmas term (October–December)">Michaelmas</abbr>' }}{%- endcapture %}
+<tr><td>{{ r.course }}{% if r.detail %}<span class="teach-x">{{ r.detail }}</span>{% endif %}</td><td>{{ r.role }}</td><td class="teach-term">{{ term }}</td><td>{{ r.lecturer }}</td></tr>
+{%- endfor %}
+{%- endfor %}
+</tbody>
+</table>
+</div>
