@@ -1,0 +1,579 @@
+{%- comment -%}
+Publications list (Publications page) with topic, co-author and text
+filters, a year navigator, BibTeX export and a link to the current view.
+
+The list is rendered here from _data/publications.yml, newest first, so it
+is complete without JavaScript and visible to search engines. The script
+below builds the controls around it: on wide screens a sticky left column
+with papers per year and the export buttons, on phones a bar chart and a
+row of buttons above the list.
+
+BibTeX entries come from assets/publications.bib, written by
+workflows/inspirehep/scripts/fetch_bibtex.py (INSPIRE entries, unchanged).
+Rerun that script after adding a paper; until then the new paper shows no
+BibTeX entry.
+
+Links made with "Copy link" open the page with the filters set:
+?topic=<cluster key>&coauthor=<name>&q=<search text>.
+
+The co-author network pop-up is coauthor_graph.html in dialog mode,
+included after this file; the two talk through the coauthor-graph:open
+and coauthor-graph:select events.
+{%- endcomment -%}
+{%- assign pubs_focal = "A. Schachner" -%}
+{%- assign pubs_papers = site.data.publications | sort: "earliest_date" | reverse -%}
+{%- assign pubs_year = "" %}
+<div class="pubs" id="pubs" data-focal="{{ pubs_focal }}" data-bib="{{ '/assets/publications.bib' | relative_url }}">
+<div class="pubs-bar" hidden></div>
+<div class="pubs-grid">
+<nav class="pubs-nav" aria-label="Papers per year and export" hidden></nav>
+<div class="pubs-main">
+<div class="pubs-phone" hidden></div>
+<div class="pubs-list">
+{%- for p in pubs_papers %}
+{%- assign pubs_y = p.earliest_date | slice: 0, 4 %}
+{%- if pubs_y != pubs_year %}
+<h2 class="pub-year" id="y{{ pubs_y }}" data-year="{{ pubs_y }}">{{ pubs_y }}</h2>
+{%- assign pubs_year = pubs_y %}
+{%- endif %}
+{%- assign pubs_has_arxiv = false %}{% if p.arxiv and p.arxiv != "" %}{% assign pubs_has_arxiv = true %}{% endif %}
+{%- assign pubs_has_doi = false %}{% if p.doi and p.doi != "" %}{% assign pubs_has_doi = true %}{% endif %}
+{%- assign pubs_kind = "" %}
+{%- if p.type == "conference paper" or p.type == "proceedings" %}{% assign pubs_kind = "proceedings" %}{% elsif p.type == "lectures" or p.type == "thesis" %}{% assign pubs_kind = p.type %}{% endif %}
+<div class="pub" data-year="{{ pubs_y }}" data-topics="{{ p.cluster }} {{ p.also | join: ' ' }}" data-authors="{{ p.authors | join: '|' | escape }}"{% if pubs_has_arxiv %} data-arxiv="{{ p.arxiv }}"{% endif %}{% if pubs_has_doi %} data-doi="{{ p.doi | escape }}"{% endif %}>
+<strong class="pub-title">{{ p.title | replace: "--", "–" | escape }}</strong>{% if p.published %} · <em class="pub-venue">{{ p.published | escape }}</em>{% endif %}{% if pubs_has_arxiv %} · <a href="https://arxiv.org/abs/{{ p.arxiv }}">arXiv:{{ p.arxiv }}</a>{% endif %}{% if pubs_has_doi %} · <a href="https://doi.org/{{ p.doi | escape }}">DOI:{{ p.doi | escape }}</a>{% endif %}{% if pubs_has_arxiv %} · <a class="pub-inspire" href="https://inspirehep.net/literature?q=arxiv:{{ p.arxiv }}">INSPIRE</a>{% elsif pubs_has_doi %} · <a class="pub-inspire" href="https://inspirehep.net/literature?q=doi:{{ p.doi | escape }}">INSPIRE</a>{% endif %}{% if pubs_kind != "" %} · <em>{{ pubs_kind }}</em>{% endif %}<br><small class="pub-authors">{% if p.authors.size == 0 %}<em>authors TBD</em>{% elsif p.authors.size > 10 %}{% assign pubs_first = p.authors | slice: 0, 5 %}{% for a in pubs_first %}{% if a == pubs_focal %}<span class="pub-me">{{ a | escape }}</span>{% else %}{{ a | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %}{% unless pubs_first contains pubs_focal %}{% if p.authors contains pubs_focal %}, …, <span class="pub-me">{{ pubs_focal }}</span>{% endif %}{% endunless %}, <em>et al.</em> ({{ p.authors.size }} authors){% else %}{% for a in p.authors %}{% if a == pubs_focal %}<span class="pub-me">{{ a | escape }}</span>{% else %}{{ a | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}</small>
+</div>
+{%- endfor %}
+<p class="pubs-empty" hidden>No papers match these filters.</p>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+{% raw %}
+(function () {
+  const root = document.getElementById("pubs");
+  if (!root || !window.URLSearchParams || !Element.prototype.closest) return;
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  const esc = s => String(s).replace(/[&<>"']/g, ch =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  const FOCAL = root.dataset.focal;
+  // Co-authors who appear only on papers with more than MAX_COLLAB authors
+  // (white papers) are not offered in the co-author menu, as in the network.
+  const MAX_COLLAB = 15;
+  // Topics: the primary `cluster` and the `also` list of each paper. Clusters
+  // without a topic of their own fall under "Other".
+  const TOPICS = [
+    { k: "ml-computational",  name: "ML & computation",    full: "Machine learning and computational methods" },
+    { k: "flux-moduli",       name: "Flux vacua & moduli", full: "Flux vacua and moduli stabilisation" },
+    { k: "de-sitter",         name: "de Sitter vacua",     full: "de Sitter vacua in string theory" },
+    { k: "higher-derivative", name: "α′ & gₛ corrections", full: "Higher-derivative (α′ and gₛ) corrections" },
+    { k: "axions-axiverse",   name: "Axions & axiverse",   full: "Axions, the axiverse and WISPs" },
+    { k: "other",             name: "Other",               full: "Other: early work, gravitational waves and BSM physics, PhD thesis, lecture notes" }
+  ];
+  const topicKey = k => (TOPICS.some(t => t.k === k) ? k : "other");
+
+  // ---- Papers, read from the list rendered above ----------------------------
+  const list = $(".pubs-list", root);
+  const PUBS = $$(".pub", list).map((el, i) => {
+    const authors = (el.dataset.authors || "").split("|").map(a => a.trim()).filter(Boolean);
+    const topics = new Set((el.dataset.topics || "").split(/\s+/).filter(Boolean).map(topicKey));
+    if (!topics.size) topics.add("other");
+    const title = $(".pub-title", el).textContent;
+    const venue = $(".pub-venue", el);
+    return {
+      el, i, authors, topics, title,
+      year: Number(el.dataset.year),
+      arxiv: el.dataset.arxiv || "",
+      doi: el.dataset.doi || "",
+      hay: norm([title, authors.join(" "), venue ? venue.textContent : "", el.dataset.arxiv || ""].join(" "))
+    };
+  });
+  if (!PUBS.length) return;
+  const N = PUBS.length;
+  const heads = $$(".pub-year", list);
+  const emptyNote = $(".pubs-empty", list);
+  const minY = Math.min(...PUBS.map(p => p.year)), maxY = Math.max(...PUBS.map(p => p.year));
+  const years = [];
+  for (let y = minY; y <= maxY; y++) years.push(y);
+  const yearsDesc = years.slice().reverse();
+  const perYear = y => PUBS.filter(p => p.year === y).length;
+  const maxPerYear = Math.max(...years.map(perYear));
+
+  // Co-authors: number of joint papers (all papers), offered if they share
+  // at least one paper with at most MAX_COLLAB authors.
+  const coCount = new Map();
+  PUBS.forEach(p => { if (p.authors.length <= MAX_COLLAB) p.authors.forEach(a => { if (a !== FOCAL) coCount.set(a, 0); }); });
+  PUBS.forEach(p => p.authors.forEach(a => { if (coCount.has(a)) coCount.set(a, coCount.get(a) + 1); }));
+  const surname = a => a.replace(/^(\S+\.\s*)+/, "");
+  const bySurname = (a, b) => surname(a).localeCompare(surname(b)) || a.localeCompare(b);
+  const coNames = [...coCount.keys()];
+  const frequent = coNames.filter(a => coCount.get(a) >= 2).sort((a, b) => (coCount.get(b) - coCount.get(a)) || bySurname(a, b));
+  const single = coNames.filter(a => coCount.get(a) === 1).sort(bySurname);
+
+  // ---- Controls ---------------------------------------------------------------
+  const ICON = {
+    net: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5 4 11.5h8z" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.4"/><circle cx="8" cy="4.5" r="2.3" fill="currentColor"/><circle cx="4" cy="11.5" r="2.3" fill="currentColor"/><circle cx="12" cy="11.5" r="2.3" fill="currentColor"/></svg>`,
+    bib: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 1.5V5H13M6 8.5h5M6 11h5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
+    down: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    link: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.2 0l2.2-2.2a3 3 0 0 0-4.2-4.2l-.9.9M9.2 6.8a3 3 0 0 0-4.2 0L2.8 9a3 3 0 0 0 4.2 4.2l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  };
+  const BIB_URL = root.dataset.bib;
+  const BIB_NAME = "schachner-publications.bib";
+  const opt = a => `<option value="${esc(a)}">${esc(a)} (${coCount.get(a)})</option>`;
+  const copyBibButton = label => `<button type="button" class="pubs-btn" data-copybib>${ICON.bib}<span>${label}</span></button>`;
+  const downloadLink = () => `<a class="pubs-btn" data-download href="${esc(BIB_URL)}" download="${BIB_NAME}">${ICON.down}<span>Download .bib</span></a>`;
+  const linkButton = label => `<button type="button" class="pubs-btn" data-copylink title="Copy a link to the papers shown with the current filters">${ICON.link}<span>${label}</span></button>`;
+  const yearRows = yearsDesc.map(y =>
+    `<button type="button" class="pubs-yr" data-year="${y}"><span class="pubs-yr-y">${y}</span>` +
+    `<span class="pubs-yr-track"><span class="pubs-yr-all" style="width:${perYear(y) / maxPerYear * 100}%"></span><span class="pubs-yr-m"></span></span>` +
+    `<span class="pubs-yr-n"></span></button>`).join("");
+  const BAR_UNIT = 8;
+  const phoneBars =
+    `<div class="pubs-cols" style="--cols:${years.length};--h:${maxPerYear * BAR_UNIT + 22}px">` +
+    years.map(y => `<button type="button" class="pubs-col" data-year="${y}" aria-label="${y}"><span class="pubs-col-n"></span>` +
+      `<span class="pubs-col-bar" style="height:${perYear(y) * BAR_UNIT}px"><span class="pubs-col-m"></span></span></button>`).join("") +
+    `</div><div class="pubs-col-years" style="--cols:${years.length}" aria-hidden="true">` +
+    years.map(y => `<span><span class="pubs-long">${y}</span><span class="pubs-short">’${String(y).slice(2)}</span></span>`).join("") + `</div>`;
+
+  const bar = $(".pubs-bar", root), nav = $(".pubs-nav", root), phone = $(".pubs-phone", root);
+  bar.innerHTML =
+    `<div class="pubs-pills" role="group" aria-label="Filter by topic">` +
+    `<button type="button" class="pubs-pill" data-topic="" aria-pressed="true">All topics</button>` +
+    TOPICS.map(t => `<button type="button" class="pubs-pill" data-topic="${t.k}" aria-pressed="false" title="${esc(t.full)}">${esc(t.name)} <span class="pubs-n"></span></button>`).join("") +
+    `</div><div class="pubs-row">` +
+    `<select class="pubs-ctl" data-f="co" aria-label="Filter by co-author"><option value="">All co-authors</option>` +
+    `<optgroup label="Two or more joint papers">${frequent.map(opt).join("")}</optgroup>` +
+    `<optgroup label="One joint paper">${single.map(opt).join("")}</optgroup></select>` +
+    `<input class="pubs-ctl pubs-search" type="search" data-f="q" placeholder="Search titles and authors" aria-label="Search titles and authors" autocomplete="off">` +
+    `<span class="pubs-status" aria-live="polite"></span>` +
+    `<button type="button" class="pubs-reset" hidden>Reset filters</button>` +
+    `<button type="button" class="pubs-btn pubs-net" aria-haspopup="dialog">${ICON.net}<span>Co-author network</span></button>` +
+    `</div>`;
+  nav.innerHTML =
+    `<p class="pubs-navh">Papers per year</p>${yearRows}` +
+    `<div class="pubs-tools"><p class="pubs-navh">Export and share</p>` +
+    `<p class="pubs-tools-n">For the <span data-shown-n></span> papers shown:</p>` +
+    copyBibButton("Copy BibTeX") + downloadLink() + linkButton("Copy link to this list") + `</div>`;
+  phone.innerHTML = phoneBars +
+    `<div class="pubs-phone-tools">${copyBibButton("Copy BibTeX (<span data-shown-n></span>)")}${downloadLink()}${linkButton("Copy link")}</div>`;
+  [bar, nav, phone].forEach(el => { el.hidden = false; });
+  root.classList.add("pubs--ready");
+
+  // The network pop-up is included after this list; hide its button if
+  // the page has none.
+  const checkNetwork = () => {
+    if (!document.getElementById("coauthor-graph")) $$(".pubs-net", root).forEach(b => { b.hidden = true; });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkNetwork);
+  else checkNetwork();
+
+  // "Cite" after each INSPIRE link opens the paper's BibTeX entry in place.
+  PUBS.forEach(p => {
+    const ins = $(".pub-inspire", p.el);
+    if (!ins) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pubs-link";
+    b.dataset.cite = p.i;
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-controls", "pub-bib-" + p.i);
+    b.textContent = "Cite";
+    ins.after(" · ", b);
+  });
+
+  // ---- Filter state -------------------------------------------------------------
+  const st = { topic: "", co: "", q: "", qRaw: "" };
+  const matches = (p, skip) =>
+    (skip === "topic" || !st.topic || p.topics.has(st.topic)) &&
+    (!st.co || p.authors.includes(st.co)) &&
+    (!st.q || st.q.split(/\s+/).every(w => p.hay.includes(w)));
+  const active = () => Boolean(st.topic || st.co || st.q);
+  const shown = () => PUBS.filter(p => matches(p));
+
+  function update() {
+    let n = 0;
+    PUBS.forEach(p => { const m = matches(p); p.el.hidden = !m; if (m) n++; });
+    heads.forEach(h => { h.hidden = !PUBS.some(p => String(p.year) === h.dataset.year && !p.el.hidden); });
+    emptyNote.hidden = n > 0;
+
+    $(".pubs-status", root).textContent = active() ? `Showing ${n} of ${N} papers` : `${N} papers`;
+    $(".pubs-reset", root).hidden = !active();
+    $$("[data-f]", root).forEach(el => { const f = el.dataset.f; if (f !== "q" && el.value !== st[f]) el.value = st[f]; });
+    $$("[data-shown-n]", root).forEach(e => { e.textContent = n; });
+    $$(".pubs-pill", root).forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.topic === st.topic));
+      const c = $(".pubs-n", b);
+      if (c) c.textContent = PUBS.filter(p => p.topics.has(b.dataset.topic) && matches(p, "topic")).length;
+    });
+    $$(".pubs-yr", root).forEach(b => {
+      const y = Number(b.dataset.year), m = PUBS.filter(p => p.year === y && !p.el.hidden).length;
+      $(".pubs-yr-m", b).style.width = (m / maxPerYear * 100) + "%";
+      $(".pubs-yr-n", b).textContent = m ? m : "";
+      b.disabled = m === 0;
+      b.setAttribute("aria-label", `${y}: ${m} of ${perYear(y)} papers. Jump to ${y}.`);
+    });
+    $$(".pubs-col", root).forEach(b => {
+      const y = Number(b.dataset.year), m = PUBS.filter(p => p.year === y && !p.el.hidden).length;
+      $(".pubs-col-m", b).style.height = (m * BAR_UNIT) + "px";
+      $(".pubs-col-n", b).textContent = m ? m : "";
+      b.disabled = m === 0;
+      b.setAttribute("aria-label", `${y}: ${m} papers. Jump to ${y}.`);
+    });
+    spy();
+  }
+  function resetAll() {
+    st.topic = st.co = st.q = st.qRaw = "";
+    $$("[data-f]", root).forEach(el => { el.value = ""; });
+    update();
+  }
+
+  // ---- Year navigator ----------------------------------------------------------
+  function scrollToYear(y) {
+    const h = heads.find(x => x.dataset.year === String(y) && !x.hidden);
+    if (h) h.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
+  // The year being read: the last visible heading scrolled past.
+  let spyFrame = 0;
+  function spy() {
+    if (spyFrame) return;
+    spyFrame = requestAnimationFrame(() => {
+      spyFrame = 0;
+      const vis = heads.filter(h => !h.hidden);
+      let on = vis.length ? vis[0].dataset.year : "";
+      for (const h of vis) if (h.getBoundingClientRect().top < 140) on = h.dataset.year;
+      $$(".pubs-yr", root).forEach(b => b.classList.toggle("pubs-yr--on", b.dataset.year === on));
+    });
+  }
+  window.addEventListener("scroll", spy, { passive: true });
+
+  // ---- Messages and copying -----------------------------------------------------
+  const toastEl = document.createElement("div");
+  toastEl.className = "pubs-toast";
+  toastEl.setAttribute("role", "status");
+  toastEl.setAttribute("aria-live", "polite");
+  toastEl.hidden = true;
+  root.append(toastEl);
+  let toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3200);
+  }
+  // Shown when the browser refuses to copy: the text, selected, to copy by hand.
+  const copyDialog = document.createElement("dialog");
+  copyDialog.className = "pubs-dlg";
+  copyDialog.setAttribute("aria-labelledby", "pubs-copy-title");
+  copyDialog.innerHTML =
+    `<div class="pubs-dlg-in"><div class="pubs-dlg-head"><h2 id="pubs-copy-title">Copy</h2>` +
+    `<button type="button" class="pubs-x" data-close aria-label="Close">&times;</button></div>` +
+    `<p class="pubs-dlg-cap">Your browser did not allow copying directly. The text is selected below: press Ctrl+C or ⌘C.</p>` +
+    `<textarea class="pubs-copy-ta" readonly aria-label="Text to copy"></textarea>` +
+    `<div class="pubs-dlg-foot"><button type="button" class="pubs-btn pubs-btn--primary" data-close>Done</button></div></div>`;
+  root.append(copyDialog);
+  const closeCopyDialog = () => {
+    if (typeof copyDialog.close === "function") copyDialog.close(); else copyDialog.removeAttribute("open");
+  };
+  $$("[data-close]", copyDialog).forEach(b => b.addEventListener("click", closeCopyDialog));
+  copyDialog.addEventListener("click", e => { if (e.target === copyDialog) closeCopyDialog(); });
+  async function copyText(text, msg) {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(text);
+      toast(msg);
+    } catch (err) {
+      const ta = $(".pubs-copy-ta", copyDialog);
+      ta.value = text;
+      if (typeof copyDialog.showModal === "function") copyDialog.showModal(); else copyDialog.setAttribute("open", "");
+      ta.focus();
+      ta.select();
+    }
+  }
+
+  // ---- BibTeX entries (assets/publications.bib) -------------------------------------
+  // Fetched once, soon after the page has loaded, so that copying can happen
+  // inside the click that asks for it. Entries are matched to papers by
+  // arXiv ID (eprint) or, failing that, by DOI.
+  const bibByKey = new Map();
+  let bibReady = false, bibPromise = null;
+  function loadBib() {
+    if (bibReady) return Promise.resolve(true);
+    if (!bibPromise) {
+      bibPromise = fetch(BIB_URL, { credentials: "same-origin" })
+        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+        .then(text => {
+          text.split(/\n(?=@)/).map(e => e.trim()).filter(e => e.startsWith("@")).forEach(e => {
+            const ep = /^\s*eprint\s*=\s*"([^"]+)"/im.exec(e);
+            const doi = /^\s*doi\s*=\s*"([^"]+)"/im.exec(e);
+            if (ep) bibByKey.set("arxiv:" + ep[1].trim(), e);
+            if (doi) bibByKey.set("doi:" + doi[1].trim().toLowerCase(), e);
+          });
+          bibReady = true;
+          return true;
+        })
+        .catch(() => { bibPromise = null; return false; });
+    }
+    return bibPromise;
+  }
+  const entryOf = p => (p.arxiv && bibByKey.get("arxiv:" + p.arxiv)) ||
+    (p.doi && bibByKey.get("doi:" + p.doi.toLowerCase())) || "";
+  const entriesWord = n => `${n} BibTeX entr${n === 1 ? "y" : "ies"}`;
+  function bibFor(papers) {
+    const found = papers.map(entryOf).filter(Boolean);
+    return { text: found.join("\n\n") + "\n", n: found.length, missing: papers.length - found.length };
+  }
+  const missingNote = m => (m ? ` ${m} paper${m === 1 ? " has" : "s have"} no entry in the BibTeX file yet.` : "");
+  const bibUnavailable = () => toast("The BibTeX file could not be loaded. Please try again, or use the INSPIRE links.");
+  // Run fn once the entries are there; at once if they already are, so that
+  // the browser still counts the copy as part of the click.
+  function withBib(fn) {
+    if (bibReady) { fn(); return; }
+    loadBib().then(ok => { if (ok) fn(); else bibUnavailable(); });
+  }
+  function copyShown() {
+    const papers = shown();
+    if (!papers.length) { toast("No papers to export."); return; }
+    withBib(() => {
+      const b = bibFor(papers);
+      if (!b.n) { toast("None of these papers has an entry in the BibTeX file yet."); return; }
+      copyText(b.text, `Copied ${entriesWord(b.n)} (${active() ? "papers shown" : "all papers"}).` + missingNote(b.missing));
+    });
+  }
+  function downloadShown() {
+    const papers = shown();
+    if (!papers.length) { toast("No papers to export."); return; }
+    withBib(() => {
+      const b = bibFor(papers);
+      if (!b.n) { toast("None of these papers has an entry in the BibTeX file yet."); return; }
+      const url = URL.createObjectURL(new Blob([b.text], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = BIB_NAME;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      if (b.missing) toast(`Downloaded ${entriesWord(b.n)}.` + missingNote(b.missing));
+    });
+  }
+  function toggleCite(button) {
+    const p = PUBS[Number(button.dataset.cite)];
+    let box = document.getElementById("pub-bib-" + p.i);
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "pub-bib";
+      box.id = "pub-bib-" + p.i;
+      box.hidden = true;
+      box.innerHTML = `<div class="pub-bib-head"><span>BibTeX from INSPIRE</span>` +
+        `<button type="button" class="pubs-btn pubs-btn--small" data-copyone="${p.i}" hidden>Copy</button></div><pre></pre>`;
+      p.el.append(box);
+    }
+    const open = box.hidden;
+    box.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    const pre = $("pre", box), copy = $("[data-copyone]", box);
+    const fill = ok => {
+      const e = ok ? entryOf(p) : "";
+      pre.textContent = e || (ok ? "No BibTeX entry for this paper yet: please use the INSPIRE link."
+                                 : "The BibTeX file could not be loaded: please use the INSPIRE link.");
+      copy.hidden = !e;
+    };
+    if (bibReady) fill(true);
+    else { pre.textContent = "Loading…"; copy.hidden = true; loadBib().then(fill); }
+  }
+  function linkToView() {
+    const q = new URLSearchParams();
+    if (st.topic) q.set("topic", st.topic);
+    if (st.co) q.set("coauthor", st.co);
+    if (st.qRaw) q.set("q", st.qRaw);
+    const s = q.toString();
+    return location.origin + location.pathname + (s ? "?" + s : "");
+  }
+
+  // ---- Events --------------------------------------------------------------------------
+  $$("[data-f]", root).forEach(el => {
+    const f = el.dataset.f;
+    el.addEventListener(el.tagName === "INPUT" ? "input" : "change", () => {
+      if (f === "q") { st.qRaw = el.value.trim(); st.q = norm(st.qRaw); } else st[f] = el.value;
+      update();
+    });
+  });
+  root.addEventListener("click", e => {
+    const t = e.target;
+    const pill = t.closest(".pubs-pill");
+    if (pill) { st.topic = pill.dataset.topic && st.topic !== pill.dataset.topic ? pill.dataset.topic : ""; update(); return; }
+    const yr = t.closest(".pubs-yr, .pubs-col");
+    if (yr) { scrollToYear(yr.dataset.year); return; }
+    if (t.closest(".pubs-reset")) { resetAll(); return; }
+    const net = t.closest(".pubs-net");
+    if (net) {
+      document.dispatchEvent(new CustomEvent("coauthor-graph:open", { detail: { author: st.co || null, opener: net } }));
+      return;
+    }
+    if (t.closest("[data-copybib]")) { copyShown(); return; }
+    // With filters set, download only the papers shown; otherwise the link
+    // downloads the whole file.
+    if (t.closest("[data-download]")) { if (active()) { e.preventDefault(); downloadShown(); } return; }
+    if (t.closest("[data-copylink]")) { const url = linkToView(); copyText(url, "Link copied: " + url); return; }
+    const cite = t.closest("[data-cite]");
+    if (cite) { toggleCite(cite); return; }
+    const one = t.closest("[data-copyone]");
+    if (one) {
+      const p = PUBS[Number(one.dataset.copyone)];
+      const entry = entryOf(p);
+      if (entry) copyText(entry + "\n", `Copied the BibTeX entry for “${p.title.length > 48 ? p.title.slice(0, 47) + "…" : p.title}”.`);
+    }
+  });
+  // A co-author chosen in the network pop-up (null: all papers).
+  document.addEventListener("coauthor-graph:select", e => {
+    const author = e.detail && e.detail.author;
+    st.topic = st.q = st.qRaw = "";
+    $$('[data-f="q"]', root).forEach(el => { el.value = ""; });
+    st.co = author && coCount.has(author) ? author : "";
+    update();
+  });
+
+  // Filters from the address (links made with "Copy link").
+  const qs = new URLSearchParams(location.search);
+  if (TOPICS.some(t => t.k === qs.get("topic"))) st.topic = qs.get("topic");
+  if (coCount.has(qs.get("coauthor"))) st.co = qs.get("coauthor");
+  if (qs.get("q")) { st.qRaw = qs.get("q").trim(); st.q = norm(st.qRaw); $('[data-f="q"]', root).value = st.qRaw; }
+  update();
+
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  if (document.readyState === "complete") idle(() => loadBib());
+  else window.addEventListener("load", () => idle(() => loadBib()));
+})();
+{% endraw %}
+</script>
+
+<style>
+.pubs {
+  --pubs-ink: #111; --pubs-ink2: #57606a; --pubs-ink3: #8c959f;
+  --pubs-line: #d0d7de; --pubs-hair: #e8e8e8; --pubs-axis: #c2c2c2;
+  --pubs-link: #2a7ae2; --pubs-blue: #0969da; --pubs-blue-l: #c8ddf6; --pubs-soft: #f6f8fa;
+}
+.pubs [hidden] { display: none !important; }
+.pubs p { margin: 0; }
+.pubs-ctl, .pubs-btn, .pubs-pill, .pubs-yr { box-sizing: border-box; }
+
+/* Filters above the list */
+.pubs-bar { display: grid; gap: 12px; margin: 8px 0 6px; padding-bottom: 14px; border-bottom: 1px solid var(--pubs-hair); }
+.pubs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pubs-row select { flex: 0 1 250px; }
+.pubs-search { flex: 1 1 220px; }
+.pubs-ctl { font: inherit; font-size: 16px; color: var(--pubs-ink); min-height: 40px; padding: 6px 10px; border: 1px solid var(--pubs-line); border-radius: 6px; background: #fff; }
+select.pubs-ctl {
+  appearance: none; -webkit-appearance: none; padding-right: 32px; max-width: 100%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2357606a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
+}
+.pubs-status { font-size: 14px; color: var(--pubs-ink2); white-space: nowrap; }
+.pubs-reset { font: inherit; font-size: 14px; color: var(--pubs-link); background: none; border: 0; padding: 8px 4px; cursor: pointer; text-decoration: underline; }
+.pubs-net { margin-left: auto; }
+.pubs-n { color: var(--pubs-ink2); font-variant-numeric: tabular-nums; }
+.pubs-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pubs-pill { font: inherit; font-size: 14px; color: var(--pubs-ink); min-height: 36px; padding: 4px 12px; cursor: pointer; border: 1px solid var(--pubs-line); border-radius: 999px; background: #fff; }
+.pubs-pill:hover { border-color: var(--pubs-ink3); }
+.pubs-pill[aria-pressed="true"] { background: #24292f; border-color: #24292f; color: #fff; }
+.pubs-pill[aria-pressed="true"] .pubs-n { color: #d0d7de; }
+@media (max-width: 600px) {
+  .pubs-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -15px; padding-right: 15px; }
+  .pubs-pills::-webkit-scrollbar { display: none; }
+  .pubs-pill { flex: none; }
+  .pubs-net { margin-left: 0; }
+}
+
+/* Buttons */
+.pubs-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
+  font: inherit; font-size: 15px; line-height: 1.3; color: var(--pubs-ink); white-space: nowrap; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--pubs-line); border-radius: 6px; background: var(--pubs-soft);
+}
+.pubs-btn:visited { color: var(--pubs-ink); }
+.pubs-btn:hover { background: #eef1f4; border-color: #afb8c1; color: var(--pubs-ink); text-decoration: none; }
+.pubs-btn svg { flex: none; width: 16px; height: 16px; color: var(--pubs-blue); }
+.pubs-btn--primary { background: var(--pubs-blue); border-color: var(--pubs-blue); color: #fff; }
+.pubs-btn--primary:hover { background: #0860ca; border-color: #0860ca; color: #fff; }
+.pubs-btn--small { min-height: 32px; padding: 3px 10px; font-size: 13px; background: #fff; }
+.pubs-link { font: inherit; color: var(--pubs-link); background: none; border: 0; padding: 0; cursor: pointer; }
+.pubs-link:hover { color: var(--pubs-ink); text-decoration: underline; }
+@media (pointer: coarse) { .pubs-ctl, .pubs-pill, .pubs-btn, .pubs-yr { min-height: 44px; } }
+
+/* Layout: year column and list */
+.pubs--ready .pubs-grid { display: grid; gap: 8px 44px; }
+.pubs-nav { display: none; }
+@media (min-width: 900px) {
+  .pubs--ready .pubs-grid { grid-template-columns: 210px minmax(0, 1fr); }
+  .pubs--ready .pubs-nav { display: block; position: sticky; top: 16px; align-self: start; padding-top: 22px; }
+  .pubs-phone { display: none; }
+}
+.pubs-navh { font-size: 13px; font-weight: 600; color: var(--pubs-ink2); margin: 0 0 6px !important; }
+.pubs-yr {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 8px;
+  width: 100%; min-height: 30px; padding: 2px 6px; margin-left: -6px;
+  border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; color: var(--pubs-ink); cursor: pointer; text-align: left;
+}
+.pubs-yr:hover:not(:disabled) { background: #f3f4f6; }
+.pubs-yr:disabled { color: var(--pubs-ink3); cursor: default; }
+.pubs-yr--on { font-weight: 600; }
+.pubs-yr--on .pubs-yr-y { color: var(--pubs-blue); }
+.pubs-yr-y, .pubs-yr-n { font-variant-numeric: tabular-nums; }
+.pubs-yr-track { position: relative; height: 10px; }
+.pubs-yr-all, .pubs-yr-m { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 3px 3px 0; }
+.pubs-yr-all { background: var(--pubs-blue-l); }
+.pubs-yr-m { background: var(--pubs-blue); transition: width 0.2s ease; }
+.pubs-yr-n { text-align: right; color: var(--pubs-ink2); font-weight: 400; }
+.pubs-tools { display: grid; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--pubs-hair); }
+.pubs-tools .pubs-btn { justify-content: center; }
+.pubs-tools-n { font-size: 14px; color: var(--pubs-ink2); }
+
+/* Phones: bar chart and buttons above the list */
+.pubs-phone { margin: 10px 0 0; }
+.pubs-cols { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-items: end; height: var(--h); border-bottom: 1px solid var(--pubs-axis); }
+.pubs-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.pubs-col:disabled { cursor: default; }
+.pubs-col-n { font-size: 13px; line-height: 18px; color: var(--pubs-ink2); font-variant-numeric: tabular-nums; }
+.pubs-col-bar { position: relative; width: min(22px, 60%); background: var(--pubs-blue-l); border-radius: 4px 4px 0 0; }
+.pubs-col-m { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pubs-blue); border-radius: 4px 4px 0 0; transition: height 0.2s ease; }
+.pubs-col-years { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); text-align: center; font-size: 13px; color: var(--pubs-ink2); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.pubs-short { display: none; }
+@media (max-width: 560px) { .pubs-long { display: none; } .pubs-short { display: inline; } }
+.pubs-phone-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* The list */
+.pubs .pub-year { font-size: 23px; font-weight: 600; line-height: 1.3; margin: 28px 0 10px; scroll-margin-top: 16px; }
+.pubs--ready .pubs-list > .pub-year:first-child { margin-top: 18px; }
+.pubs .pub { margin: 0 0 14px; }
+.pubs .pub small { font-size: 14.5px; color: #3d444d; }
+.pub-me { font-weight: 600; color: var(--pubs-ink); }
+.pubs-empty { color: var(--pubs-ink2); font-style: italic; margin-top: 18px !important; }
+.pub-bib { margin: 8px 0 4px; background: var(--pubs-soft); border: 1px solid var(--pubs-hair); border-radius: 6px; }
+.pub-bib-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 0 12px; font-size: 12px; color: var(--pubs-ink2); }
+.pubs .pub-bib pre { margin: 0; padding: 10px 12px; border: 0; background: none; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; white-space: pre; }
+
+/* Copy pop-up and message */
+.pubs-dlg { width: min(720px, calc(100vw - 24px)); max-width: none; padding: 0; border: 0; border-radius: 10px; color: var(--pubs-ink); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25); }
+.pubs-dlg::backdrop { background: rgba(17, 17, 17, 0.45); }
+.pubs-dlg-in { display: grid; gap: 8px; padding: 16px 18px; }
+.pubs-dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pubs-dlg-head h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.pubs-dlg-cap { font-size: 14px; color: var(--pubs-ink2); }
+.pubs-dlg-foot { display: flex; justify-content: flex-end; }
+.pubs-x { font: inherit; font-size: 26px; line-height: 1; color: var(--pubs-ink2); background: none; border: 0; border-radius: 6px; width: 40px; height: 40px; margin: -6px -8px 0 0; cursor: pointer; }
+.pubs-x:hover { background: #f3f4f6; color: var(--pubs-ink); }
+.pubs-copy-ta { width: 100%; height: 240px; box-sizing: border-box; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid var(--pubs-line); border-radius: 6px; padding: 8px; }
+.pubs-toast {
+  position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 32px)); background: #24292f; color: #fff; font-size: 14px; line-height: 1.4;
+  padding: 10px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) { .pubs-yr-m, .pubs-col-m { transition: none; } }
+</style>
